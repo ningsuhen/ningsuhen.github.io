@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: visual-baseline
-  cancel-in-progress: true
+  # Never cancel: each run regenerates and pushes the baseline, so cancelling one would leave it stale.
+  cancel-in-progress: false
 
 jobs:
   baseline:
