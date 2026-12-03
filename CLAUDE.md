@@ -34,6 +34,18 @@ Personal site for Ning Waikhom: Astro + Fuwari theme, deployed to GitHub Pages f
 - `pnpm check:theme`: real-browser check of the theme model (light default, only `auto` follows the OS, toggles, navigation, second tab). Needs a build and `CHROME_PATH`.
 - `pnpm check:design-system`: conformance of every standalone page against the design system and the main post page (`/posts/rust-learnings/`), in a real browser. Needs a build. `--update-baseline` for local triage only. Rules, exceptions and baseline policy: design-system guide, "Conformance".
 - `pnpm check:listen`: real-browser check of the Listen player on a built post (speech is stubbed). `pnpm test:tts`: unit tests for the speech normaliser and chunker.
+- `pnpm check:frontmatter`: every post's front matter is complete and valid (title, description, tags, category, date, thumbnail when published). CI (`verify`); no build needed.
+- `pnpm check:syntax`: parses the plain-JS scripts (`scripts/`, `src/plugins/`, `.github/scripts/`, `astro.config.mjs`). CI (`verify`); no build needed.
+- `pnpm check:voice`: scans posts for the AI-voice tells (filler words, em-dash chains, emoji, over-long paragraphs); warn-only except emoji and a paragraph over 300 words. CI (`verify`); no build needed.
+- `pnpm check:links`: built pages link only to files and `#anchors` the site ships. CI (`verify`); needs a build.
+- `pnpm check:seo`: no `noindex`, every sitemap page has a canonical, sitemap URLs resolve, `robots.txt` does not block. CI (`verify`); needs a build.
+- `pnpm check:navigation`: long click, Back/Forward, reload and hash sequences; one navbar, one license footer, no console errors. CI (`test`); needs a build and Chrome.
+- `pnpm check:report-history`: tabbed pages keep `?tab=`, filter and section in the URL; Back, Forward and reload restore them without extra history entries. CI (`test`); needs a build and Chrome.
+- `pnpm check:dates`: post dates read the same in every timezone (archive, post page, JSON-LD, RSS). CI (`test`); needs a build and Chrome.
+- `pnpm check:cwv`: LCP, CLS and TBT against `scripts/cwv-budget.json`, mobile and desktop, CPU-throttled. CI (`test`); needs a build and Chrome.
+- `pnpm check:visual`: screenshots every page at 375, 768 and 1440 px, light and dark, against the `visual-baseline` branch. CI compares on pull requests; needs a build and Chrome.
+- `pnpm check:mobile`: report-only sweep at 375 px for overflow, small tap targets, small text and clipped content. Not in CI; needs a build and Chrome.
+- `pnpm check:bundle` / `pnpm check:sprite`: the shipped design-system bundle and Lucide sprite equal a fresh build. Not run on their own in CI; `check:design-system` runs the same two freshness checks. `pnpm build` regenerates both. No build needed.
 - `pnpm astro check`: type check.
 - `pnpm new-research <slug> "<Title>" ["<summary>"]` / `pnpm new-playground <slug> "<Title>" ["<summary>"]` (alias `pnpm new-experiment`): scaffold the page fragment, draft post and Draft entry. `pnpm new-idea [--page] <slug> "<Title>" ["<summary>"]`: draft post (`index.mdx`) and Draft entry; `--page` also scaffolds the fragment `src/standalone/idea/<slug>/`. Then set the entry's status to `Live` (or `Coming soon`). `pnpm new-post <slug> ["<Title>"]`: a plain draft post (no page, no entry).
 - `pnpm sync`: local-only dev/next sync (see below). `pnpm merge-pr <n>`: squash-merge a PR, then sync.
