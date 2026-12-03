@@ -10,6 +10,8 @@ draft: false
 
 <!-- owner:scene Why this idea? The post gives the problem (providers can read hosted files) but no personal reason. What made you care about it? -->
 
+<!-- owner:confirm #287 changed "This idea turns that around" to "My idea flips that". Is this your idea? -->
+
 Hosted office suites keep your work where the provider can read it. My idea flips that. Mail and documents stay on your own devices, and the cloud holds only encrypted copies. Collaboration still has to work, though, so the explainer covers offline edits, merging, recovery and what leaks anyway.
 
 <!-- owner:question Which part do you think is hardest? The description promises "where it gets hard", but the body does not pick one. -->
