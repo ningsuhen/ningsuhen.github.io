@@ -23,6 +23,7 @@
     "prepare": "sh scripts/install-hooks.sh",
     "check:standalone": "node scripts/check-standalone-pages.mjs",
     "check:report-history": "node scripts/check-report-history.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs",
     "check:theme": "node scripts/check-theme.mjs",
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:navigation": "node scripts/check-navigation.mjs",
