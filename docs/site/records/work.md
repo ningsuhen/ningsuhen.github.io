@@ -174,11 +174,11 @@ No accessibility check exists. Fix violations in site components and layouts; vi
 phase: "1"
 size: "S"
 priority: "low"
-where: ".worktrees/"
-done_when: "Every worktree under .worktrees/ whose branch is merged into master, has no uncommitted change and no process with a file open in it is removed, and its local branch deleted; the log lists what was kept and why."
+where: "(local worktree folder, read-write on git only)"
+done_when: "Every worktree in the repo's worktree folder whose branch is merged into master, has no uncommitted change and no process with a file open in it is removed, and its local branch deleted; the log lists what was kept and why."
 ```
 
-About 30 worktrees sit in .worktrees/, most from merged PRs. Never remove one with uncommitted changes or a stash naming it; never git reset --hard; never touch dev/next or integration. It covers no requirement yet: requirements wait on Q-1.
+About 30 worktrees sit in that folder, most from merged PRs. Never remove one with uncommitted changes or a stash naming it; never git reset --hard; never touch dev/next or integration. It covers no requirement yet: requirements wait on Q-1.
 
 ## W-16 Scan git history for leaks and tell the owner
 
