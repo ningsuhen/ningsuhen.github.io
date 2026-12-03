@@ -8,6 +8,8 @@ thumbnail: ./thumb.webp
 draft: false
 ---
 
+<!-- owner:confirm #287 changed the title and the description above from "We ran" to "I ran" and "I tested". Did you run these tests yourself? The description cannot hold a marker, so this one covers it. -->
+
 Brev's generative tier is the second-opinion step. laya, the small router, decides most messages, and the model re-classifies the ones it is unsure about, roughly 6% of traffic. It runs in the browser as ONNX on WebGPU. The current tiers are Qwen3.5-4B and FrogNano-4B.
 
 I wanted to know if a smaller or newer model could do the job. So I ran four: Spark-X2.6-4B, Qwen3.5-4B, FrogNano-4B, and LiquidAI's LFM3-1.7B.
