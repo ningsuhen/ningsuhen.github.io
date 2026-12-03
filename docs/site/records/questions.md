@@ -18,3 +18,5 @@ options: ["Yes, enforce for admins", "No, keep the admin override"]
 ```
 
 Today an admin can merge a PR whose checks are red.
+
+Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-only break-glass that is switched back in the same sitting · agy failed(trust). Both legs that ran say enforce. Agents could not apply it: the permission classifier refused the settings change, so it needs your click.
