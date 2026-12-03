@@ -328,12 +328,19 @@ function readDenylist() {
 		.map((l) => l.toLowerCase());
 }
 
+// Gitignored build output of an SDLC document (docs/<name>/dist, from `arta sdlc build`): never committed or shipped,
+// and it carries local sync state (a host name), so a scan of the repo must not read it.
+const IGNORED_OUTPUT = /^docs[\\/][^\\/]+[\\/]dist$/;
+/** True for a directory the scan must not enter, given its path relative to the repo root. */
+const isIgnoredOutput = (rel) => IGNORED_OUTPUT.test(rel);
+
 /** Every file under a directory, recursively. */
 function* walk(dir) {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) yield* walk(full);
-		else if (entry.isFile()) yield full;
+		if (entry.isDirectory()) {
+			if (!isIgnoredOutput(path.relative(ROOT, full))) yield* walk(full);
+		} else if (entry.isFile()) yield full;
 	}
 }
 
@@ -390,4 +397,4 @@ function main() {
 // Run only when invoked directly, so the decoder can be imported by the unit test without scanning the repo.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
-export { decodePayload, scanEmbedded, scanLines, scanFile, B64_BLOBS, RULES };
+export { decodePayload, scanEmbedded, scanLines, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES };
