@@ -28,6 +28,7 @@ Every Fuwari page (posts, about, archive, index) inlines the page.css of every s
 phase: "1"
 size: "S"
 priority: "low"
+needs: ["W-19"]
 where: "README.md"
 done_when: "Every command, path and Pages CMS collection README.md names exists in package.json, the tree and .pages.yml; it names pnpm dev:agent for agents; pnpm check:leaks passes."
 verify: ["pnpm check:leaks"]
@@ -76,6 +77,7 @@ Read the merged PRs since 2026-11-01 and the CI history; record risks that still
 ```yaml
 phase: "1"
 size: "M"
+needs: ["W-17", "W-18"]
 where: "src/, .github/, scripts/"
 done_when: "Each PR merged from #286 to #292 has a short review note in the work log (arta sdlc log) saying what was read and what was found; each real defect is filed with arta sdlc found, or the note says none."
 ```
@@ -88,6 +90,7 @@ These merged on green with no review (D-27 allows it). Read each diff against CL
 phase: "1"
 size: "M"
 priority: "high"
+needs: ["Q-4"]
 where: "scripts/check-public-leaks.mjs, scripts/"
 done_when: "A test file feeds check-public-leaks.mjs one fixture per rule (home path, ../ escape, private host, IP, personal email, token, EXIF in an image) plus clean fixtures, and asserts each is caught or passes; pnpm test:leaks runs it and presubmit runs that script."
 verify: ["pnpm test:leaks"]
@@ -138,6 +141,7 @@ Fuwari ships pieces this site never uses. Keep anything Pages CMS, a script, a w
 phase: "1"
 size: "M"
 priority: "high"
+needs: ["Q-4"]
 where: ".github/workflows/presubmit.yml"
 done_when: "Every check:* and test:* script is either run by presubmit.yml or named in a decision record with why not (needs internet, too slow, local-only); Presubmit stays green."
 ```
@@ -191,3 +195,39 @@ done_when: "gitleaks over the full history and an rg sweep of every past blob fo
 ```
 
 CLAUDE.md: history-only leaks are reported, never rewritten without the owner's go. Keep the raw findings in .tmp/ (gitignored) and never put a found value in the doc, a commit or a PR. It covers no requirement yet: requirements wait on Q-1.
+
+## W-17 work.md W-15 names the worktree folder (lines 177, 178, 181); check:leaks now scans docs/ and its worktree-path rule fails there
+
+```yaml
+size: "S"
+where: "docs/site/records/work.md"
+agent: "claude"
+done_when: "W-15 names no local folder, and pnpm check:leaks passes on docs/."
+```
+
+## W-18 Voice rewrite #287 changed who speaks in first-person posts (We ran to I ran in spark-x2-6-4b; the report's assumptions to my assumptions in ai-video-for-technical-youtube) with no owner confirm marker, which CLAUDE.md requires
+
+```yaml
+size: "S"
+where: "src/content/posts/"
+agent: "claude"
+done_when: "Each block #287 changed from we or the report to I or my carries an owner confirm marker; pnpm check:markers lists them."
+```
+
+## W-19 check:leaks scans docs/site/dist (gitignored arta build output), so .art-sync.json (host name) fails every local run and any done whose verify is check:leaks; skip docs/*/dist in SCAN_DIRS
+
+```yaml
+size: "S"
+where: "scripts/check-public-leaks.mjs"
+agent: "claude"
+done_when: "pnpm check:leaks skips docs/*/dist and passes with the doc built locally."
+```
+
+## W-20 Bump tar to 8.x (major) or drop it: astro-icon pulls @iconify/tools which pulls tar 7 and extract-zip, leaving 20 high advisories in pnpm audit --prod (extract-zip has no patched version)
+
+```yaml
+size: "M"
+where: "package.json, pnpm-lock.yaml"
+agent: "claude"
+done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or the remaining ones are recorded with why; pnpm build passes."
+```
