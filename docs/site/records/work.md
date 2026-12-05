@@ -231,3 +231,27 @@ where: "package.json, pnpm-lock.yaml"
 agent: "claude"
 done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or the remaining ones are recorded with why; pnpm build passes."
 ```
+
+## W-21 D-47: compress the project's agent docs (CLAUDE.md, .claude/ skills, commands and agent prompts): cut what current models do unprompted, merge duplicates, keep project facts, owner decisions, safety rules and incident lessons
+
+```yaml
+where: "CLAUDE.md, .claude/"
+agent: "claude"
+done_when: "Every changed file passes the fleet probe-doc-ab script on haiku and qwen 27b (QWEN_EP=db95); the PR body lists tokens before and after; pnpm check:leaks passes."
+```
+
+## W-22 pnpm 10 and dependency hygiene: move to pnpm 10 (overrides into pnpm-workspace.yaml, verified applied), clear or record the 5 moderate pnpm audit advisories, drop unused dependencies
+
+```yaml
+where: "package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .github/, scripts/"
+agent: "claude"
+done_when: "packageManager is pnpm 10; pnpm why katex and lodash show the override versions; pnpm audit --prod has no high advisory and each moderate one is fixed or recorded with why; pnpm build passes."
+```
+
+## W-23 Orphan audit: remove files under public/ that no page, fragment or script references, and add pnpm check:orphans to verify so new orphans fail CI
+
+```yaml
+where: "public/, scripts/, package.json"
+agent: "claude"
+done_when: "pnpm check:orphans passes and runs in the verify job; every removed file is listed in the PR body; pnpm build and pnpm check:links pass."
+```
