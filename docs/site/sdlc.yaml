@@ -11,6 +11,15 @@ artifact: "91813619f757"  # pragma: allowlist secret
 # codeplan: on shows the Code Plan, a map of the code as it is. off removes it for good. To scan another folder or
 # leave some out, write a mapping: root (relative to this folder) and exclude (globs).
 codeplan: on
+template: "sdlc-template:v2"
+# Landing configuration for the land-train daemon. Written to .landing.env at build time.
+landing:
+  integration: integration
+  gate: ""
+  resolve: ""
+  prod: 0
+  notify: ""
+  batch: 10
 nav:
   - group: "Define"
     pages: ["overview", "requirements"]
