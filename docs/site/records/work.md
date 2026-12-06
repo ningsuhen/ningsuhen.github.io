@@ -54,7 +54,7 @@ Undocumented today: check:cwv, dates, frontmatter, links, mobile, navigation, re
 phase: "1"
 size: "M"
 where: "docs/site/records/"
-done_when: "decisions.md has a D record, with its PR, for each of: MDX as the default post format (#277), the fragment format for standalone pages, dev/next as a local-only branch, Kokoro neural-only Listen with no browser voice, one integration PR to master, CI cancelling superseded PR runs only (#292), Draft pages not shipped. arta sdlc check passes."
+done_when: "decisions.md has a D record with its PR for each choice in the body (MDX posts, fragments, dev/next, Kokoro, integration PR, CI cancel, Drafts). arta sdlc check passes."
 verify: ["arta sdlc check"]
 ```
 
@@ -66,7 +66,7 @@ The design doc records almost none of the choices the code already embodies. Wri
 phase: "1"
 size: "S"
 where: "docs/site/records/risks.md"
-done_when: "risks.md has a K record for each live risk seen since November: admin merges on red (#288, #289), fragment CSS leaking into every page (fixed by #291, so closed), and any other risk the history shows. Each has likelihood, impact and the mitigation in place. arta sdlc check passes."
+done_when: "risks.md has a K record, with likelihood, impact and mitigation, for each live risk since November (admin merges on red, #288/#289) and each other risk the history shows. arta sdlc check passes."
 verify: ["arta sdlc check"]
 ```
 
@@ -92,7 +92,7 @@ size: "M"
 priority: "high"
 needs: ["Q-4"]
 where: "scripts/check-public-leaks.mjs, scripts/"
-done_when: "A test file feeds check-public-leaks.mjs one fixture per rule (home path, ../ escape, private host, IP, personal email, token, EXIF in an image) plus clean fixtures, and asserts each is caught or passes; pnpm test:leaks runs it and presubmit runs that script."
+done_when: "A test file gives check-public-leaks.mjs one fixture per rule plus clean fixtures; pnpm test:leaks runs it and presubmit runs that script."
 verify: ["pnpm test:leaks"]
 ```
 
@@ -129,7 +129,7 @@ Patch and minor bumps only; a major bump (Astro, Svelte, Tailwind) becomes its o
 phase: "1"
 size: "M"
 where: "src/, scripts/"
-done_when: "A dead-code pass (knip or ts-prune plus rg for each hit) lists unused components, utilities, scripts and CSS; the ones with no reference anywhere are removed in one change; pnpm build and pnpm astro check pass."
+done_when: "A dead-code pass (knip or ts-prune, plus rg per hit) lists unused code; no-reference items are removed in one change; pnpm build and pnpm astro check pass."
 verify: ["pnpm astro check", "pnpm build"]
 ```
 
@@ -154,7 +154,7 @@ Several checks (check:frontmatter, check:dates, check:syntax, check:seo, test:vo
 phase: "1"
 size: "S"
 where: "scripts/design-system-baseline.json"
-done_when: "After pnpm build, check:design-system reports no baseline entry that no longer fires; stale entries are deleted; the remaining entries per owner (EcoSimulation, Brev, site) are counted in the log, and site-owned ones are filed with arta sdlc found."
+done_when: "After pnpm build, check:design-system reports no stale baseline entry; stale entries are deleted; remaining entries are counted per owner, site-owned ones filed with arta sdlc found."
 verify: ["pnpm build", "pnpm check:design-system"]
 ```
 
@@ -166,7 +166,7 @@ CLAUDE.md requires an entry that stops firing to be deleted; nobody has swept th
 phase: "1"
 size: "M"
 where: "src/"
-done_when: "axe-core in a headless browser over a built home page, a post, /research/, /playground/ and one standalone page reports no serious or critical violation in site code; the run is a script (check:a11y) with a test plan in its header."
+done_when: "axe-core over home, a post, /research/, /playground/ and one standalone page reports no serious or critical site-code violation; runs as check:a11y with a test plan in its header."
 verify: ["pnpm build", "pnpm check:a11y"]
 ```
 
@@ -179,7 +179,7 @@ phase: "1"
 size: "S"
 priority: "low"
 where: "(local worktree folder, read-write on git only)"
-done_when: "Every worktree in the repo's worktree folder whose branch is merged into master, has no uncommitted change and no process with a file open in it is removed, and its local branch deleted; the log lists what was kept and why."
+done_when: "Every worktree whose branch is merged into master, with no uncommitted change and no open process, is removed with its local branch; the log lists what was kept and why."
 ```
 
 About 30 worktrees sit in that folder, most from merged PRs. Never remove one with uncommitted changes or a stash naming it; never git reset --hard; never touch dev/next or integration. It covers no requirement yet: requirements wait on Q-1.
@@ -191,12 +191,12 @@ phase: "1"
 size: "S"
 priority: "high"
 where: "(history, read-only)"
-done_when: "gitleaks over the full history and an rg sweep of every past blob for home paths, host names and personal email are run; the result goes to the owner as one question (arta sdlc ask) with counts and commit ids only, and nothing is rewritten."
+done_when: "gitleaks and an rg sweep over full history run; the owner gets one question (arta sdlc ask) with counts and commit ids only; nothing is rewritten."
 ```
 
 CLAUDE.md: history-only leaks are reported, never rewritten without the owner's go. Keep the raw findings in .tmp/ (gitignored) and never put a found value in the doc, a commit or a PR. It covers no requirement yet: requirements wait on Q-1.
 
-## W-17 work.md W-15 names the worktree folder (lines 177, 178, 181); check:leaks now scans docs/ and its worktree-path rule fails there
+## W-17 W-15 names a local worktree folder; check:leaks fails on docs/
 
 ```yaml
 size: "S"
@@ -205,7 +205,7 @@ agent: "claude"
 done_when: "W-15 names no local folder, and pnpm check:leaks passes on docs/."
 ```
 
-## W-18 Voice rewrite #287 changed who speaks in first-person posts (We ran to I ran in spark-x2-6-4b; the report's assumptions to my assumptions in ai-video-for-technical-youtube) with no owner confirm marker, which CLAUDE.md requires
+## W-18 Voice rewrite #287 changed first-person posts with no owner confirm marker
 
 ```yaml
 size: "S"
@@ -214,7 +214,7 @@ agent: "claude"
 done_when: "Each block #287 changed from we or the report to I or my carries an owner confirm marker; pnpm check:markers lists them."
 ```
 
-## W-19 check:leaks scans docs/site/dist (gitignored arta build output), so .art-sync.json (host name) fails every local run and any done whose verify is check:leaks; skip docs/*/dist in SCAN_DIRS
+## W-19 check:leaks scans docs/site/dist; skip docs/*/dist in SCAN_DIRS
 
 ```yaml
 size: "S"
@@ -223,7 +223,7 @@ agent: "claude"
 done_when: "pnpm check:leaks skips docs/*/dist and passes with the doc built locally."
 ```
 
-## W-20 Bump tar to 8.x (major) or drop it: astro-icon pulls @iconify/tools which pulls tar 7 and extract-zip, leaving 20 high advisories in pnpm audit --prod (extract-zip has no patched version)
+## W-20 Bump tar to 8.x or drop it: 20 high pnpm audit advisories via astro-icon
 
 ```yaml
 size: "M"
@@ -232,7 +232,7 @@ agent: "claude"
 done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or the remaining ones are recorded with why; pnpm build passes."
 ```
 
-## W-21 D-47: compress the project's agent docs (CLAUDE.md, .claude/ skills, commands and agent prompts): cut what current models do unprompted, merge duplicates, keep project facts, owner decisions, safety rules and incident lessons
+## W-21 D-47: compress the project's agent docs (CLAUDE.md, skills, prompts)
 
 ```yaml
 where: "CLAUDE.md, .claude/"
@@ -240,7 +240,7 @@ agent: "claude"
 done_when: "Every changed file passes the fleet probe-doc-ab script on haiku and qwen 27b (QWEN_EP=db95); the PR body lists tokens before and after; pnpm check:leaks passes."
 ```
 
-## W-22 pnpm 10 and dependency hygiene: move to pnpm 10 (overrides into pnpm-workspace.yaml, verified applied), clear or record the 5 moderate pnpm audit advisories, drop unused dependencies
+## W-22 pnpm 10 and dependency hygiene: overrides, audit advisories, unused deps
 
 ```yaml
 where: "package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .github/, scripts/"
@@ -248,7 +248,7 @@ agent: "claude"
 done_when: "packageManager is pnpm 10; pnpm why katex and lodash show the override versions; pnpm audit --prod has no high advisory and each moderate one is fixed or recorded with why; pnpm build passes."
 ```
 
-## W-23 Orphan audit: remove files under public/ that no page, fragment or script references, and add pnpm check:orphans to verify so new orphans fail CI
+## W-23 Orphan audit: remove unreferenced public/ files; add check:orphans to CI
 
 ```yaml
 where: "public/, scripts/, package.json"
@@ -259,8 +259,8 @@ done_when: "pnpm check:orphans passes and runs in the verify job; every removed 
 ## W-26 Write the Architecture and Design pages per D-55 once the owner's vision (Q-1) is answered
 
 ```yaml
-where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
 needs: ["Q-1"]
+where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
 done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
 ```
 
