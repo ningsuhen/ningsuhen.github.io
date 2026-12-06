@@ -255,3 +255,13 @@ where: "public/, scripts/, package.json"
 agent: "claude"
 done_when: "pnpm check:orphans passes and runs in the verify job; every removed file is listed in the PR body; pnpm build and pnpm check:links pass."
 ```
+
+## W-26 Write the Architecture and Design pages per D-55 once the owner's vision (Q-1) is answered
+
+```yaml
+where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
+needs: ["Q-1"]
+done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
+```
+
+Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. Once Q-1 is answered, write them to match the overview's Portfolio role and Interfaces.
