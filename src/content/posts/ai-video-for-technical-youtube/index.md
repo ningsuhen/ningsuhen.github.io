@@ -26,6 +26,8 @@ I also set out a two-tier workflow: iterate the script, timing and shots with a 
 
 I read every price on the vendor's page on 2026-10-25, and each claim is in a table in the report with its source. I did not generate any video, avatar or voice, so quality is not measured. Quality views in the report are labelled as judgment.
 
+<!-- owner:confirm #287 changed "the prices that could not be verified" to "the prices I could not verify". Did you check these prices and could not verify them? -->
+
 The report also covers what changed this year (Sora is gone, and the Veo 3.1 preview on the Gemini API has closed), YouTube's rules on disclosing synthetic content, and the prices I could not verify.
 
 [Open the report](/research/ai-video-for-technical-youtube/)
