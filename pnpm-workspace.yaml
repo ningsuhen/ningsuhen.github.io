@@ -1,5 +1,10 @@
 packages:
   - '.'
+# The 5 moderate pnpm audit advisories left (glob/minimatch) are build-time transitive
+# deps of build tooling (stylus, @swup/astro via microbundle / @rollup/plugin-commonjs,
+# shelljs) and never ship to readers. The overrides below hold them at the majors those
+# tools resolve; the patched versions are major bumps (glob 7/10 -> 13/14, minimatch
+# 9 -> 11) the tooling does not adopt. See W-22.
 overrides:
   axios: ^1.20.0
   browserslist: ^4.28.7
