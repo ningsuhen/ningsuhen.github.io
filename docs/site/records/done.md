@@ -242,3 +242,11 @@ where: "CLAUDE.md"
 size: "M"
 where: "src/content/posts/"
 ```
+
+## W-28 Audit which check:* and test:* scripts CI never runs, and record why
+
+```yaml
+size: "S"
+where: ".github/workflows/presubmit.yml, package.json, scripts/"
+done_when: "decisions.md has one row per check:*/test:* script: run in presubmit.yml, or not run with the reason (needs internet, too slow, local-only). Rows are checked against presubmit.yml with grep, and no workflow file is edited"
+```
