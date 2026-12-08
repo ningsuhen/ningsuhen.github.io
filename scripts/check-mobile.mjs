@@ -21,7 +21,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { standalonePages } from "./lib/standalone-pages.mjs";
+import { standalonePages, shellPages } from "./lib/standalone-pages.mjs";
 
 const DIST = path.resolve(process.env.MOBILE_DIST ?? "dist");
 const WIDTH = 375; // the phone width the sweep targets
@@ -40,7 +40,8 @@ const SITE_PAGES = [
 	"/posts/ai-boom-trajectories/",
 ];
 const PAGES = [
-	...standalonePages().map(
+	// public/ HTML pages plus the shell-rendered standalone pages (src/standalone/, built to dist/).
+	...[...standalonePages(), ...shellPages()].map(
 		(rel) =>
 			`/${rel
 				.replace(/index\.html$/, "")

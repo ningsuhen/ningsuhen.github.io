@@ -1,0 +1,252 @@
+# Work
+
+## W-1 Fix the two broken external links on the AI economy report (issue #282)
+
+```yaml
+phase: "1"
+where: "public/research/ai-economy/"
+done_when: "The weekly link check lists no Broken links for /research/ai-economy/, and issue #282 is closed."
+verify: ["! rg -q 'openai-light-balance-sheet-ipo-scrutiny|ie_data.xls' public/research/ai-economy/"]
+```
+
+The weekly external-link check found two 404s on the AI economy report: a TNW article and the Shiller data spreadsheet. Replace each with a live or archived source that backs the same claim, or drop the claim. It covers no requirement yet: requirements wait on Q-1.
+
+## W-2 Stop every fragment's page.css being inlined into every Fuwari page
+
+```yaml
+phase: "1"
+where: "src/layouts/StandaloneShell.astro"
+done_when: "After pnpm build, no Fuwari page carries a fragment's page.css, and no page names a Draft fragment."
+verify: ["pnpm build", "! rg -q 'data-page=' dist/about/index.html"]
+```
+
+Every Fuwari page (posts, about, archive, index) inlines the page.css of every standalone fragment, Drafts included. That costs each page a few KB and names unpublished pages. The import path is unknown: bisect a build to find it. It covers no requirement yet: requirements wait on Q-1.
+
+## W-3 Bring README.md up to date with the repo
+
+```yaml
+phase: "1"
+size: "S"
+priority: "low"
+needs: ["W-19"]
+where: "README.md"
+done_when: "Every command, path and Pages CMS collection README.md names exists in package.json, the tree and .pages.yml; it names pnpm dev:agent for agents; pnpm check:leaks passes."
+verify: ["pnpm check:leaks"]
+```
+
+README.md says `pnpm check` is the type check and `pnpm preview` is how to preview, and never mentions `pnpm dev:agent` or the fragment scaffolds. Check each line against the code and fix what is wrong; keep it short. It covers no requirement yet: requirements wait on Q-1.
+
+## W-4 Document the 13 check scripts CLAUDE.md does not name
+
+```yaml
+phase: "1"
+size: "S"
+where: "CLAUDE.md"
+done_when: "CLAUDE.md's Commands section has one line per check:* script in package.json, saying what it checks, whether CI runs it, and what it needs (a build, Chrome, internet)."
+verify: ["bash -c 'for s in $(jq -r \".scripts|keys[]\" package.json | rg \"^check:\"); do rg -qF \"$s\" CLAUDE.md || { echo \"missing $s\"; exit 1; }; done'"]
+```
+
+Undocumented today: check:cwv, dates, frontmatter, links, mobile, navigation, report-history, seo, syntax, visual, voice, bundle, sprite. Read each script's header and presubmit.yml; write one plain line each. Don't touch any other rule in CLAUDE.md. It covers no requirement yet: requirements wait on Q-1.
+
+## W-5 Backfill decision records for choices already made in code
+
+```yaml
+phase: "1"
+size: "M"
+where: "docs/site/records/"
+done_when: "decisions.md has a D record with its PR for each choice in the body (MDX posts, fragments, dev/next, Kokoro, integration PR, CI cancel, Drafts). arta sdlc check passes."
+verify: ["arta sdlc check"]
+```
+
+The design doc records almost none of the choices the code already embodies. Write each as a short decision (context, choice, alternatives rejected) from the PR and the code. Facts only; never invent a reason the PR does not give, and leave the vision to Q-1. It covers no requirement yet: requirements wait on Q-1.
+
+## W-6 Refresh the risks page from recent incidents
+
+```yaml
+phase: "1"
+size: "S"
+where: "docs/site/records/risks.md"
+done_when: "risks.md has a K record, with likelihood, impact and mitigation, for each live risk since November (admin merges on red, #288/#289) and each other risk the history shows. arta sdlc check passes."
+verify: ["arta sdlc check"]
+```
+
+Read the merged PRs since 2026-11-01 and the CI history; record risks that still apply, and close the ones a merged fix removed. It covers no requirement yet: requirements wait on Q-1.
+
+## W-7 Review the PRs landed since #286 and file what they missed
+
+```yaml
+phase: "1"
+size: "M"
+needs: ["W-17", "W-18", "W-25"]
+where: "src/, .github/, scripts/"
+done_when: "Each PR merged from #286 to #292 has a short review note in the work log (arta sdlc log) saying what was read and what was found; each real defect is filed with arta sdlc found, or the note says none."
+```
+
+These merged on green with no review (D-27 allows it). Read each diff against CLAUDE.md's rules: leaks, the design system, the voice rules for #287, the CI rules for #292. Report defects, not style. It covers no requirement yet: requirements wait on Q-1.
+
+## W-9 Make check:leaks fail on image metadata
+
+```yaml
+phase: "1"
+size: "S"
+priority: "high"
+where: "scripts/check-public-leaks.mjs"
+done_when: "check:leaks fails on any image under public/ or src/content/ that carries EXIF, XMP or PNG text chunks, and passes on the current tree (strip any it finds)."
+verify: ["pnpm check:leaks"]
+```
+
+CLAUDE.md bans image metadata, but whether check:leaks reads it is unverified. Check first; if it already does, prove it with a fixture (W-8) and close this. It covers no requirement yet: requirements wait on Q-1.
+
+## W-10 Dependency audit and safe bumps
+
+```yaml
+phase: "1"
+size: "S"
+where: "package.json, pnpm-lock.yaml"
+done_when: "pnpm audit --prod reports no high or critical advisory, or each remaining one is listed in the PR with why it cannot be bumped; the build and every presubmit check stay green."
+verify: ["pnpm build"]
+```
+
+Patch and minor bumps only; a major bump (Astro, Svelte, Tailwind) becomes its own work item with arta sdlc found. It covers no requirement yet: requirements wait on Q-1.
+
+## W-11 Find and remove dead code
+
+```yaml
+phase: "1"
+size: "M"
+where: "src/, scripts/"
+done_when: "A dead-code pass (knip or ts-prune, plus rg per hit) lists unused code; no-reference items are removed in one change; pnpm build and pnpm astro check pass."
+verify: ["pnpm astro check", "pnpm build"]
+```
+
+Fuwari ships pieces this site never uses. Keep anything Pages CMS, a script, a workflow or a standalone page loads by name; when unsure, keep it and say so in the log. It covers no requirement yet: requirements wait on Q-1.
+
+## W-13 Prune the design-system baseline
+
+```yaml
+phase: "1"
+size: "S"
+where: "scripts/design-system-baseline.json"
+done_when: "After pnpm build, check:design-system reports no stale baseline entry; stale entries are deleted; remaining entries are counted per owner, site-owned ones filed with arta sdlc found."
+verify: ["pnpm build", "pnpm check:design-system"]
+```
+
+CLAUDE.md requires an entry that stops firing to be deleted; nobody has swept the file since the fragment migration. It covers no requirement yet: requirements wait on Q-1.
+
+## W-14 Accessibility pass on the five page types
+
+```yaml
+phase: "1"
+size: "M"
+where: "src/"
+done_when: "axe-core over home, a post, /research/, /playground/ and one standalone page reports no serious or critical site-code violation; runs as check:a11y with a test plan in its header."
+verify: ["pnpm build", "pnpm check:a11y"]
+```
+
+No accessibility check exists. Fix violations in site components and layouts; violations inside an owner's post text or an exported page get filed for their owner, not edited. It covers no requirement yet: requirements wait on Q-1.
+
+## W-15 Remove worktrees and branches already merged
+
+```yaml
+phase: "1"
+size: "S"
+priority: "low"
+where: "(local worktree folder, read-write on git only)"
+done_when: "Every worktree whose branch is merged into master, with no uncommitted change and no open process, is removed with its local branch; the log lists what was kept and why."
+```
+
+About 30 worktrees sit in that folder, most from merged PRs. Never remove one with uncommitted changes or a stash naming it; never git reset --hard; never touch dev/next or integration. It covers no requirement yet: requirements wait on Q-1.
+
+## W-16 Scan git history for leaks and tell the owner
+
+```yaml
+phase: "1"
+size: "S"
+priority: "high"
+where: "(history, read-only)"
+done_when: "gitleaks and an rg sweep over full history run; the owner gets one question (arta sdlc ask) with counts and commit ids only; nothing is rewritten."
+```
+
+CLAUDE.md: history-only leaks are reported, never rewritten without the owner's go. Keep the raw findings in .tmp/ (gitignored) and never put a found value in the doc, a commit or a PR. It covers no requirement yet: requirements wait on Q-1.
+
+## W-17 W-15 names a local worktree folder; check:leaks fails on docs/
+
+```yaml
+size: "S"
+where: "docs/site/records/work.md"
+agent: "claude"
+done_when: "W-15 names no local folder, and pnpm check:leaks passes on docs/."
+```
+
+## W-18 Voice rewrite #287 changed first-person posts with no owner confirm marker
+
+```yaml
+size: "S"
+where: "src/content/posts/"
+agent: "claude"
+done_when: "Each block #287 changed from we or the report to I or my carries an owner confirm marker; pnpm check:markers lists them."
+```
+
+## W-19 check:leaks scans docs/site/dist; skip docs/*/dist in SCAN_DIRS
+
+```yaml
+size: "S"
+where: "scripts/check-public-leaks.mjs"
+agent: "claude"
+done_when: "pnpm check:leaks skips docs/*/dist and passes with the doc built locally."
+```
+
+## W-20 Bump tar to 8.x or drop it: 20 high pnpm audit advisories via astro-icon
+
+```yaml
+size: "M"
+where: "package.json, pnpm-lock.yaml"
+agent: "claude"
+done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or the remaining ones are recorded with why; pnpm build passes."
+```
+
+## W-21 D-47: compress the project's agent docs (CLAUDE.md, skills, prompts)
+
+```yaml
+where: "CLAUDE.md, .claude/"
+agent: "claude"
+done_when: "Every changed file passes the fleet probe-doc-ab script on haiku and qwen 27b (QWEN_EP=db95); the PR body lists tokens before and after; pnpm check:leaks passes."
+```
+
+## W-22 pnpm 10 and dependency hygiene: overrides, audit advisories, unused deps
+
+```yaml
+where: "package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .github/, scripts/"
+agent: "claude"
+done_when: "packageManager is pnpm 10; pnpm why katex and lodash show the override versions; pnpm audit --prod has no high advisory and each moderate one is fixed or recorded with why; pnpm build passes."
+```
+
+## W-23 Orphan audit: remove unreferenced public/ files; add check:orphans to CI
+
+```yaml
+where: "public/, scripts/, package.json"
+agent: "claude"
+done_when: "pnpm check:orphans passes and runs in the verify job; every removed file is listed in the PR body; pnpm build and pnpm check:links pass."
+```
+
+## W-24 CLAUDE.md Commands has no line for check:a11y or check:orphans; W-4's done-when loop (one line per check:* script) fails on both
+
+```yaml
+size: "S"
+where: "CLAUDE.md"
+```
+
+## W-25 PR #287 merged without owner voice confirmation
+
+```yaml
+size: "M"
+where: "src/content/posts/"
+```
+
+## W-28 Audit which check:* and test:* scripts CI never runs, and record why
+
+```yaml
+size: "S"
+where: ".github/workflows/presubmit.yml, package.json, scripts/"
+done_when: "decisions.md has one row per check:*/test:* script: run in presubmit.yml, or not run with the reason (needs internet, too slow, local-only). Rows are checked against presubmit.yml with grep, and no workflow file is edited"
+```

@@ -92,3 +92,74 @@ reopen_if: "a Draft page must be reviewable at a live URL"
 ```
 
 PR #143. A `Draft` entry in `research.json`, `playground.json` or `ideas.json` marks a page unshipped. The `astro:build:done` hook removes its `dist/` folder before Pagefind runs, and the sitemap and Swup standalone list skip it. Dev still serves it for the owner's review. The browser checks skip Draft pages; `check:leaks` still scans their source. `pnpm test:drafts` runs in CI. First used for EcoSimulation, then voice-chat (#238).
+
+## Script coverage: check:* and test:* against presubmit.yml
+
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json.
+
+| Script | Presubmit | Reason |
+| --- | --- | --- |
+| check:syntax | run (`check:syntax` step) | — |
+| check:frontmatter | run (`front matter` step) | — |
+| check:thumbnails | run (`thumbnails` step) | — |
+| check:export | run (`export` step) | — |
+| check:source-map | run (after build) | — |
+| check:markers | run (after build) | — |
+| check:voice | run (after build) | — |
+| check:links | run (after build) | — |
+| check:seo | run (`seo` step) | — |
+| check:leaks | run (`leaks` step) | — |
+| check:orphans | run, chained in `check:syntax` | — |
+| check:navigation | run (`ci-check.sh`) | — |
+| check:theme | run (`ci-check.sh`) | — |
+| check:listen | run (`ci-check.sh`) | — |
+| check:dates | run (`ci-check.sh`) | — |
+| check:cwv | run (`ci-check.sh`) | — |
+| check:standalone | run (`ci-check.sh`) | — |
+| check:report-history | run (`ci-check.sh`) | — |
+| check:design-system | run (`ci-check.sh`) | — |
+| check:visual | run (`ci-check.sh`) | — |
+| check:bundle | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (bundle-fresh) |
+| check:sprite | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (sprite-fresh) |
+| check:mobile | not run | local-only: report-only 375 px sweep, no CI step |
+| check:kokoro | not run | needs internet and a real browser; excluded from `pnpm check` |
+| check:a11y | not run | local-only: axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium), no CI step |
+| test:tts | run (`unit tests` step) | — |
+| test:drafts | run (`unit tests` step) | — |
+| test:markers | run (`unit tests` step) | — |
+| test:voice | run (`unit tests` step) | — |
+| test:dates | run (`unit tests` step) | — |
+| test:design-system | run (`unit tests` step) | — |
+| test:pr-conflicts | run (`unit tests` step) | — |
+| test:leaks-embedded | run (`unit tests` step) | — |
+| test:split-fragment | run (`unit tests` step) | — |
+| test:hooks | run (`unit tests` step) | — |
+| test:merge-guard | run (`unit tests` step) | — |
+| test:leaks | not run | `test-leak-rules.mjs` has no presubmit step; run by hand (`pnpm test:leaks`) |
+
+## D-8 public/ ships only files with a named reason
+
+```yaml
+date: "2026-12-08"
+instead_of: "deleting the files a plain reference check cannot prove"
+options:
+  - name: "Delete everything check:orphans cannot prove a page loads"
+    rejected_because: "18 files are kept on purpose — convention-loaded assets, draft-page sources, regeneration sources, licenses and one unlinked shipped page; deleting them would break the design system, the drafts and the exports"
+reopen_if: "a referencing source goes away, or a Draft page is cancelled for good"
+```
+
+W-35 audit: all 91 files under `public/` — the 90 files `check:orphans` scans plus `.well-known/tdmrep.json`, which the scan skips as a dot-directory — checked against every text source (`src`, `scripts`, `public`, `.github`, `docs/site`, `astro.config.mjs`), per file: full-path mentions, directory-key matches and resolvable path tokens, each traced to its referencing source. `pnpm check:orphans` reports zero unexplained files; no file is referenced only by `docs/site`. Nothing was removed: the other 73 files are each fetched, imported, linked or inlined by live page code, a build script or a check. The 18 below are kept on purpose; each is named with why.
+
+| File(s) | Why kept |
+| --- | --- |
+| `.well-known/tdmrep.json` | W3C TDMRep opt-out served at a convention URL; `check:orphans` never scans dot-directories. Cited by `src/chrome/apply.ts` and `LICENSE`. |
+| `design-system/catalog.html` | A shipped design-system page (the Control Catalog), in `check:design-system`'s a11y set; nothing links to it — readers reach it by direct URL. |
+| `design-system/research.css` | The frozen compatibility alias of `rd.css`: the source self-contained exports inline (guide, CLAUDE.md), and the EcoSimulation page links it. |
+| `design-system/mermaid/examples/*.mmd` (3) | Diagram sources: `pnpm render:mermaid` regenerates the SVGs; the README documents them, and `legend.mmd` doubles as a regression view. |
+| `design-system/mermaid/examples/*.svg` (3) | The rendered examples; the guide inlines their content, and they stay as the rendered reference beside the sources. |
+| `playground/lpm-playground/lpm/tok/QWEN3-LICENSE` | Apache-2.0 license for the vendored Qwen3 `vocab.json`/`merges.txt`; attribution, never loaded. |
+| `playground/voice-chat/` (6 files) | Draft-page source, kept per D-7: the source stays in `public/`, the build removes its `dist/` while the entry is `Draft`. |
+| `playground/ecosimulation/` (2 files) | Draft-page source, kept per D-7. |
+
+The convention-listed directories (`design-system/`, `tts/`, `favicon/`) were verified file-by-file too: the guide, the listen player, `src/constants/icon.ts` and the build scripts load them. Method: a per-file scratch scan (not committed); `check:orphans` stays the permanent gate.
+

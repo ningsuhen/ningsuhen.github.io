@@ -3,5 +3,22 @@ id: decisions
 title: Decisions
 icon: scale
 summary: What was decided and why, the questions only the owner can answer, and the options that lost.
-status: na
 ---
+
+## Decision log
+
+### All decisions
+
+Each decision has an id that other pages and work items cite. Add one with `sdlc new dec "title"`. An accepted decision names at least one option that lost.
+
+<Records kind="dec" />
+
+## Owner questions
+
+### Questions
+
+Only the owner answers these. Each has options, the recommended one first, which the work assumes until told otherwise. The owner answers on this page: choose Edit, pick an answer, then Save version. Agents pick the answers up on their next `sdlc sync` or `sdlc publish`.
+
+Agents decide every call they can. Before filing a question, an agent runs a cross-model brainstorm (`/tmc-brainstorm`, or with other agents) and records the verdict as a decision. It files a question (`sdlc ask "question"`) only for calls that need the owner's authority (scope, preferences, money, accounts, legal, anything irreversible outside the repo), or when a high-stakes brainstorm splits.
+
+<Records kind="ask" />
