@@ -136,3 +136,30 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:hooks | run (`unit tests` step) | — |
 | test:merge-guard | run (`unit tests` step) | — |
 | test:leaks | not run | `test-leak-rules.mjs` has no presubmit step; run by hand (`pnpm test:leaks`) |
+
+## D-8 public/ ships only files with a named reason
+
+```yaml
+date: "2026-12-08"
+instead_of: "deleting the files a plain reference check cannot prove"
+options:
+  - name: "Delete everything check:orphans cannot prove a page loads"
+    rejected_because: "18 files are kept on purpose — convention-loaded assets, draft-page sources, regeneration sources, licenses and one unlinked shipped page; deleting them would break the design system, the drafts and the exports"
+reopen_if: "a referencing source goes away, or a Draft page is cancelled for good"
+```
+
+W-35 audit: all 91 files under `public/` — the 90 files `check:orphans` scans plus `.well-known/tdmrep.json`, which the scan skips as a dot-directory — checked against every text source (`src`, `scripts`, `public`, `.github`, `docs/site`, `astro.config.mjs`), per file: full-path mentions, directory-key matches and resolvable path tokens, each traced to its referencing source. `pnpm check:orphans` reports zero unexplained files; no file is referenced only by `docs/site`. Nothing was removed: the other 73 files are each fetched, imported, linked or inlined by live page code, a build script or a check. The 18 below are kept on purpose; each is named with why.
+
+| File(s) | Why kept |
+| --- | --- |
+| `.well-known/tdmrep.json` | W3C TDMRep opt-out served at a convention URL; `check:orphans` never scans dot-directories. Cited by `src/chrome/apply.ts` and `LICENSE`. |
+| `design-system/catalog.html` | A shipped design-system page (the Control Catalog), in `check:design-system`'s a11y set; nothing links to it — readers reach it by direct URL. |
+| `design-system/research.css` | The frozen compatibility alias of `rd.css`: the source self-contained exports inline (guide, CLAUDE.md), and the EcoSimulation page links it. |
+| `design-system/mermaid/examples/*.mmd` (3) | Diagram sources: `pnpm render:mermaid` regenerates the SVGs; the README documents them, and `legend.mmd` doubles as a regression view. |
+| `design-system/mermaid/examples/*.svg` (3) | The rendered examples; the guide inlines their content, and they stay as the rendered reference beside the sources. |
+| `playground/lpm-playground/lpm/tok/QWEN3-LICENSE` | Apache-2.0 license for the vendored Qwen3 `vocab.json`/`merges.txt`; attribution, never loaded. |
+| `playground/voice-chat/` (6 files) | Draft-page source, kept per D-7: the source stays in `public/`, the build removes its `dist/` while the entry is `Draft`. |
+| `playground/ecosimulation/` (2 files) | Draft-page source, kept per D-7. |
+
+The convention-listed directories (`design-system/`, `tts/`, `favicon/`) were verified file-by-file too: the guide, the listen player, `src/constants/icon.ts` and the build scripts load them. Method: a per-file scratch scan (not committed); `check:orphans` stays the permanent gate.
+
