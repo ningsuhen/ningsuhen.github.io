@@ -269,6 +269,15 @@ agent: "claude"
 done_when: "check:mobile reports no horizontal overflow in site code at 375 px on home, a post, /research/, /playground/ and one standalone page"
 ```
 
+## W-32 Make the deterministic test:* scripts CI skips pass locally, so W-12 can wire them
+
+```yaml
+size: "S"
+where: "scripts/"
+agent: "claude"
+done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-system each exit 0 locally; any failure is fixed or recorded in decisions.md with its reason"
+```
+
 ## W-33 Leak checker rule tests without a workflow edit
 
 ```yaml
@@ -307,4 +316,40 @@ done_when: "pnpm check:mobile lists zero horizontal-overflow pages across public
 size: "S"
 where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read only)"
 done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
+```
+
+## W-40 Remove em dashes from the SDLC pages so arta build is warning-free
+
+```yaml
+size: "S"
+where: "pages"
+agent: "claude"
+done_when: "rg finds no em dash in docs/site/pages/*.mdx and arta sdlc build prints no em-dash warning"
+```
+
+## W-41 Prove test-leak-rules.mjs covers every rule in check-public-leaks.mjs, adding fixtures for any rule it misses (W-8 part 1, no workflow edit)
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "each rule id in check-public-leaks.mjs has a passing and a failing fixture in test-leak-rules.mjs, fake values only; pnpm test:leaks passes"
+```
+
+## W-42 Add a failing-and-passing fixture test for check-orphans.mjs so the public/ orphan rule is proven, not assumed
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "scripts/test-orphans.mjs runs check-orphans.mjs on a temp tree with one orphan and one referenced file: orphan reported, referenced file not; pnpm test:orphans passes; uses fake paths only"
+```
+
+## W-43 Prove merge-pr.sh refuses a red PR (K-1 mitigation) with a fixture test, no workflow edit
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing check and asserts non-zero exit without merging; pnpm test:merge-pr passes"
 ```

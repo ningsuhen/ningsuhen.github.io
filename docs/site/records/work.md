@@ -37,15 +37,6 @@ done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and m
 
 Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. Once Q-1 is answered, write them to match the overview's Portfolio role and Interfaces.
 
-## W-32 Make the deterministic test:* scripts CI skips pass locally, so W-12 can wire them
-
-```yaml
-size: "S"
-where: "scripts/"
-agent: "claude"
-done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-system each exit 0 locally; any failure is fixed or recorded in decisions.md with its reason"
-```
-
 ## W-38 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
 
 ```yaml
@@ -62,22 +53,4 @@ size: "M"
 where: "src"
 agent: "claude"
 done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
-```
-
-## W-40 Remove em dashes from the SDLC pages so arta build is warning-free
-
-```yaml
-size: "S"
-where: "pages"
-agent: "claude"
-done_when: "rg finds no em dash in docs/site/pages/*.mdx and arta sdlc build prints no em-dash warning"
-```
-
-## W-41 Prove test-leak-rules.mjs covers every rule in check-public-leaks.mjs, adding fixtures for any rule it misses (W-8 part 1, no workflow edit)
-
-```yaml
-size: "S"
-where: "scripts"
-agent: "claude"
-done_when: "each rule id in check-public-leaks.mjs has a passing and a failing fixture in test-leak-rules.mjs, fake values only; pnpm test:leaks passes"
 ```
