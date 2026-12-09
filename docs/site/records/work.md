@@ -46,14 +46,6 @@ agent: "claude"
 done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-system each exit 0 locally; any failure is fixed or recorded in decisions.md with its reason"
 ```
 
-## W-37 Record a CI decision for every check and test script presubmit.yml skips
-
-```yaml
-size: "S"
-where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read only)"
-done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
-```
-
 ## W-38 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
 
 ```yaml

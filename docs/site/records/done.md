@@ -300,3 +300,11 @@ size: "M"
 where: "scripts/check-mobile.mjs, src/ CSS for pages still overflowing"
 done_when: "pnpm check:mobile lists zero horizontal-overflow pages across public/ HTML and shell-rendered standalone pages; fixes are CSS or markup only, no new dependencies"
 ```
+
+## W-37 Record a CI decision for every check and test script presubmit.yml skips
+
+```yaml
+size: "S"
+where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read only)"
+done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
+```
