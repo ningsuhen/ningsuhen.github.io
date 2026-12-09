@@ -250,3 +250,106 @@ size: "S"
 where: ".github/workflows/presubmit.yml, package.json, scripts/"
 done_when: "decisions.md has one row per check:*/test:* script: run in presubmit.yml, or not run with the reason (needs internet, too slow, local-only). Rows are checked against presubmit.yml with grep, and no workflow file is edited"
 ```
+
+## W-29 Fix serious and critical axe findings the a11y check reports in site code
+
+```yaml
+size: "M"
+where: "src/components, src/layouts, src/standalone (not owner content)"
+agent: "claude"
+done_when: "check:a11y reports no serious or critical finding in site code on home, a post, /research/, /playground/ and one standalone page; owner-content findings are filed, not fixed"
+```
+
+## W-30 Fix 375 px overflow the mobile sweep reports in site code
+
+```yaml
+size: "M"
+where: "src/layouts, src/styles, src/standalone (not owner content)"
+agent: "claude"
+done_when: "check:mobile reports no horizontal overflow in site code at 375 px on home, a post, /research/, /playground/ and one standalone page"
+```
+
+## W-32 Make the deterministic test:* scripts CI skips pass locally, so W-12 can wire them
+
+```yaml
+size: "S"
+where: "scripts/"
+agent: "claude"
+done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-system each exit 0 locally; any failure is fixed or recorded in decisions.md with its reason"
+```
+
+## W-33 Leak checker rule tests without a workflow edit
+
+```yaml
+size: "M"
+where: "scripts/check-public-leaks.mjs, scripts/ (new test file), package.json"
+done_when: "One test file gives check-public-leaks.mjs a fixture per rule and clean fixtures, fake values only (example.com, 192.0.2.x); package.json gets test:leaks running it; presubmit.yml untouched"
+```
+
+## W-34 Fix serious and critical axe violations in site code
+
+```yaml
+size: "M"
+where: "src/components, src/pages, src/layouts, public/design-system (site code only; owner content filed, not fixed)"
+done_when: "pnpm check:a11y exits 0 for site-code violations on home, a post, /research/, /playground/ and one standalone page at 1440 and 375 px, light and dark; any owner-content finding is listed in questions or the item log"
+```
+
+## W-35 Audit public/ for unreferenced files (check:orphans)
+
+```yaml
+size: "S"
+where: "public/, scripts/check-orphans*"
+done_when: "pnpm check:orphans reports zero unexplained files; each file kept on purpose is named with why in docs/site/records/decisions.md; unused files removed with git rm; pnpm check:standalone passes"
+```
+
+## W-36 check:mobile clean across every swept page at 375 px
+
+```yaml
+size: "M"
+where: "scripts/check-mobile.mjs, src/ CSS for pages still overflowing"
+done_when: "pnpm check:mobile lists zero horizontal-overflow pages across public/ HTML and shell-rendered standalone pages; fixes are CSS or markup only, no new dependencies"
+```
+
+## W-37 Record a CI decision for every check and test script presubmit.yml skips
+
+```yaml
+size: "S"
+where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read only)"
+done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
+```
+
+## W-40 Remove em dashes from the SDLC pages so arta build is warning-free
+
+```yaml
+size: "S"
+where: "pages"
+agent: "claude"
+done_when: "rg finds no em dash in docs/site/pages/*.mdx and arta sdlc build prints no em-dash warning"
+```
+
+## W-41 Prove test-leak-rules.mjs covers every rule in check-public-leaks.mjs, adding fixtures for any rule it misses (W-8 part 1, no workflow edit)
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "each rule id in check-public-leaks.mjs has a passing and a failing fixture in test-leak-rules.mjs, fake values only; pnpm test:leaks passes"
+```
+
+## W-42 Add a failing-and-passing fixture test for check-orphans.mjs so the public/ orphan rule is proven, not assumed
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "scripts/test-orphans.mjs runs check-orphans.mjs on a temp tree with one orphan and one referenced file: orphan reported, referenced file not; pnpm test:orphans passes; uses fake paths only"
+```
+
+## W-43 Prove merge-pr.sh refuses a red PR (K-1 mitigation) with a fixture test, no workflow edit
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing check and asserts non-zero exit without merging; pnpm test:merge-pr passes"
+```

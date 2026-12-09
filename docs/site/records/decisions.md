@@ -93,50 +93,6 @@ reopen_if: "a Draft page must be reviewable at a live URL"
 
 PR #143. A `Draft` entry in `research.json`, `playground.json` or `ideas.json` marks a page unshipped. The `astro:build:done` hook removes its `dist/` folder before Pagefind runs, and the sitemap and Swup standalone list skip it. Dev still serves it for the owner's review. The browser checks skip Draft pages; `check:leaks` still scans their source. `pnpm test:drafts` runs in CI. First used for EcoSimulation, then voice-chat (#238).
 
-## Script coverage: check:* and test:* against presubmit.yml
-
-W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json.
-
-| Script | Presubmit | Reason |
-| --- | --- | --- |
-| check:syntax | run (`check:syntax` step) | — |
-| check:frontmatter | run (`front matter` step) | — |
-| check:thumbnails | run (`thumbnails` step) | — |
-| check:export | run (`export` step) | — |
-| check:source-map | run (after build) | — |
-| check:markers | run (after build) | — |
-| check:voice | run (after build) | — |
-| check:links | run (after build) | — |
-| check:seo | run (`seo` step) | — |
-| check:leaks | run (`leaks` step) | — |
-| check:orphans | run, chained in `check:syntax` | — |
-| check:navigation | run (`ci-check.sh`) | — |
-| check:theme | run (`ci-check.sh`) | — |
-| check:listen | run (`ci-check.sh`) | — |
-| check:dates | run (`ci-check.sh`) | — |
-| check:cwv | run (`ci-check.sh`) | — |
-| check:standalone | run (`ci-check.sh`) | — |
-| check:report-history | run (`ci-check.sh`) | — |
-| check:design-system | run (`ci-check.sh`) | — |
-| check:visual | run (`ci-check.sh`) | — |
-| check:bundle | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (bundle-fresh) |
-| check:sprite | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (sprite-fresh) |
-| check:mobile | not run | local-only: report-only 375 px sweep, no CI step |
-| check:kokoro | not run | needs internet and a real browser; excluded from `pnpm check` |
-| check:a11y | not run | local-only: axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium), no CI step |
-| test:tts | run (`unit tests` step) | — |
-| test:drafts | run (`unit tests` step) | — |
-| test:markers | run (`unit tests` step) | — |
-| test:voice | run (`unit tests` step) | — |
-| test:dates | run (`unit tests` step) | — |
-| test:design-system | run (`unit tests` step) | — |
-| test:pr-conflicts | run (`unit tests` step) | — |
-| test:leaks-embedded | run (`unit tests` step) | — |
-| test:split-fragment | run (`unit tests` step) | — |
-| test:hooks | run (`unit tests` step) | — |
-| test:merge-guard | run (`unit tests` step) | — |
-| test:leaks | not run | `test-leak-rules.mjs` has no presubmit step; run by hand (`pnpm test:leaks`) |
-
 ## D-8 public/ ships only files with a named reason
 
 ```yaml
@@ -163,3 +119,46 @@ W-35 audit: all 91 files under `public/` — the 90 files `check:orphans` scans 
 
 The convention-listed directories (`design-system/`, `tts/`, `favicon/`) were verified file-by-file too: the guide, the listen player, `src/constants/icon.ts` and the build scripts load them. Method: a per-file scratch scan (not committed); `check:orphans` stays the permanent gate.
 
+### Script coverage: check:* and test:* against presubmit.yml
+
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
+
+| Script | Presubmit | Reason |
+| --- | --- | --- |
+| check:syntax | run (`check:syntax` step) | — |
+| check:frontmatter | run (`front matter` step) | — |
+| check:thumbnails | run (`thumbnails` step) | — |
+| check:export | run (`export` step) | — |
+| check:source-map | run (after build) | — |
+| check:markers | run (after build) | — |
+| check:voice | run (after build) | — |
+| check:links | run (after build) | — |
+| check:seo | run (`seo` step) | — |
+| check:leaks | run (`leaks` step) | — |
+| check:orphans | run, chained in `check:syntax` | — |
+| check:navigation | run (`ci-check.sh`) | — |
+| check:theme | run (`ci-check.sh`) | — |
+| check:listen | run (`ci-check.sh`) | — |
+| check:dates | run (`ci-check.sh`) | — |
+| check:cwv | run (`ci-check.sh`) | — |
+| check:standalone | run (`ci-check.sh`) | — |
+| check:report-history | run (`ci-check.sh`) | — |
+| check:design-system | run (`ci-check.sh`) | — |
+| check:visual | run (`ci-check.sh`) | — |
+| check:bundle | not run | why not: redundant — `check:design-system` already checks bundle freshness |
+| check:sprite | not run | why not: redundant — `check:design-system` already checks sprite freshness |
+| check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate |
+| check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser |
+| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium) |
+| test:tts | run (`unit tests` step) | — |
+| test:drafts | run (`unit tests` step) | — |
+| test:markers | run (`unit tests` step) | — |
+| test:voice | run (`unit tests` step) | — |
+| test:dates | run (`unit tests` step) | — |
+| test:design-system | run (`unit tests` step) | — |
+| test:pr-conflicts | run (`unit tests` step) | — |
+| test:leaks-embedded | run (`unit tests` step) | — |
+| test:split-fragment | run (`unit tests` step) | — |
+| test:hooks | run (`unit tests` step) | — |
+| test:merge-guard | run (`unit tests` step) | — |
+| test:leaks | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |

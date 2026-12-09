@@ -133,7 +133,9 @@ const CHECK = ({ tapMin, textMin }) => {
 		.forEach((el) => {
 			if (!visible(el)) return;
 			const r = el.getBoundingClientRect();
-			if (r.height < tapMin || r.width < tapMin)
+			// getBoundingClientRect jitters by ~1e-4px in headless Chromium (a 24px target can
+			// measure 23.99994px); compare at 0.01px so the noise is not a finding.
+			if (r.height < tapMin - 0.01 || r.width < tapMin - 0.01)
 				smallTap.push({
 					el: label(el),
 					text: (el.textContent || "").trim().slice(0, 24),
@@ -142,10 +144,13 @@ const CHECK = ({ tapMin, textMin }) => {
 				});
 		});
 
-	// 3. Text under TEXT_MIN (leaf text nodes only).
+	// 3. Text under TEXT_MIN (leaf text nodes only). KaTeX is exempt: it sets its own type scale
+	// (script levels render at ~70% of the math size, and .katex-mathml is a 1px-clipped
+	// screen-reader copy), the same exemption check-design-system already applies to .katex.
 	const smallText = [];
 	document.querySelectorAll("body *").forEach((el) => {
 		if (!visible(el)) return;
+		if (el.closest(".katex")) return; // KaTeX type scale, not site text
 		const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
 		if (!hasText) return;
 		const fs = parseFloat(getComputedStyle(el).fontSize);
@@ -155,7 +160,9 @@ const CHECK = ({ tapMin, textMin }) => {
 	// 4. Clipped content: a NON-scrollable box (overflow:hidden) whose content is wider/taller than the
 	// box — content the user cannot reach. Skipped: scrollable boxes (overflow:auto/scroll — code blocks,
 	// tables, the tab bar are meant to scroll), screen-reader 1px duplicates (katex-mathml, tt-sr, sr-only),
-	// and deliberate collapsibles (collapse-wrapper is collapsed by design).
+	// deliberate collapsibles (collapse-wrapper is collapsed by design), and one-line ellipsis truncation
+	// (text-overflow:ellipsis — the author asked for the truncation; the full text lives in the title
+	// attribute and the page heading, e.g. the sticky breadcrumb band).
 	const clipped = [];
 	document.querySelectorAll("body *").forEach((el) => {
 		if (!visible(el)) return;
@@ -164,7 +171,8 @@ const CHECK = ({ tapMin, textMin }) => {
 		const cs = getComputedStyle(el);
 		const ox = cs.overflowX,
 			oy = cs.overflowY;
-		if (ox === "hidden" && el.scrollWidth > el.clientWidth + 1)
+		// text-overflow:ellipsis is deliberate one-line truncation, not lost content.
+		if (ox === "hidden" && cs.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth + 1)
 			clipped.push({ el: label(el), sw: el.scrollWidth, cw: el.clientWidth });
 		if (oy === "hidden" && el.scrollHeight > el.clientHeight + 1)
 			clipped.push({ el: label(el) + " (v)", sh: el.scrollHeight, ch: el.clientHeight });

@@ -36,3 +36,21 @@ done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and m
 ```
 
 Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. Once Q-1 is answered, write them to match the overview's Portfolio role and Interfaces.
+
+## W-38 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
+
+```yaml
+size: "M"
+where: "src"
+agent: "claude"
+done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
+```
+
+## W-39 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
+
+```yaml
+size: "M"
+where: "src"
+agent: "claude"
+done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
+```

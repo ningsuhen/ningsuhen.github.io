@@ -1,5 +1,6 @@
 // Unit tests for the leak checker's rules (scripts/check-public-leaks.mjs). Run: pnpm test:leaks.
-// One fake fixture per rule, plus clean fixtures that must pass, plus an image per metadata kind.
+// Every rule id gets two fake fixtures — one it catches, one near-miss it must pass — plus clean text,
+// plus an image per metadata kind. A meta-test below fails if a rule ever loses either fixture.
 // Every value is a stand-in ("alice", reserved test ranges); nothing here is the owner's data, and secrets are
 // assembled at run time so this file never contains a literal that looks like one.
 import assert from "node:assert/strict";
@@ -64,18 +65,40 @@ for (const [id, line] of CAUGHT) {
 const CLEAN = [
 	"https://ningsuhen.github.io/posts/brev-tree-benchmark/ v1.2.3",
 	"git@github.com and noreply@users.noreply.github.com",
-	"contact someone@example.com",
 	"retina image logo@2x.png and sprite@1x.webp",
 	"a relative link ./about/ and an anchor #top",
-	"the path /posts/rust-learnings/ and 10 or 192 as plain numbers",
-	"version 10.0.0 and 172.1.2 are not addresses",
-	"home is where ~ is, not ~/ followed by nothing",
 ];
 for (const line of CLEAN) {
 	test(`clean text passes: ${line.slice(0, 40)}`, () => {
 		assert.deepEqual(ruleIds(line), []);
 	});
 }
+
+// ---- one fixture per text rule: passes (a near-miss the rule must not fire on) --------------
+const PASSES = [
+	["home-path", "the path /posts/rust-learnings/ and 10 or 192 as plain numbers"],
+	["build-path", "cargo config lives in .cargo/config.toml, not the registry"],
+	["home-tilde", "home is where ~ is, not ~/ followed by nothing"],
+	["worktree-path", "the word worktrees with no leading dot is just a word"],
+	["machine-name", "a mac mini with a space is not the hyphenated name"],
+	["internal-host", "the host build-box.example.com is public, not internal"],
+	["loopback-port", "localhost with no port is not a loopback address"],
+	["private-ip", "version 10.0.0 and 172.1.2 are not addresses"],
+	["secret", 'password: "short" is under the twelve-character floor'],
+	["email", "contact someone@example.com"],
+];
+for (const [id, line] of PASSES) {
+	test(`rule ${id} passes: ${line.slice(0, 40)}`, () => {
+		assert.deepEqual(ruleIds(line), [], `expected no rule to fire on ${JSON.stringify(line)}`);
+	});
+}
+
+test("every rule id has both a caught and a passing fixture", () => {
+	for (const { id } of RULES) {
+		assert.ok(CAUGHT.some(([c]) => c === id), `no caught fixture for rule ${id}`);
+		assert.ok(PASSES.some(([p]) => p === id), `no passing fixture for rule ${id}`);
+	}
+});
 
 test("docs mode skips the rules marked docs:false (worktree path, loopback port)", () => {
 	assert.deepEqual(ruleIds(".worktrees/task and localhost:3000", { docs: true }), []);

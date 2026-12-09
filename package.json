@@ -59,9 +59,11 @@
     "merge-pr": "sh scripts/merge-pr.sh",
     "test:hooks": "sh scripts/test-pre-push.sh",
     "test:merge-guard": "sh scripts/test-merge-guard.sh",
+    "test:merge-pr": "sh scripts/test-merge-pr.sh",
     "test:pr-conflicts": "node --test scripts/test-pr-conflicts.mjs",
     "test:leaks": "node --test scripts/test-leak-rules.mjs",
     "test:leaks-embedded": "node --test scripts/test-leak-embedded.mjs",
+    "test:orphans": "node --test scripts/test-orphans.mjs",
     "test:split-fragment": "node --test scripts/split-fragment.test.mjs",
     "render:mermaid": "node scripts/render-mermaid.mjs"
   },

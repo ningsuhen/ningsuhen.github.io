@@ -14,8 +14,8 @@
 }
 .rd-choice:hover { background: var(--rd-plain-hover); }
 .rd-choice input {
-	width: 1em;
-	height: 1em;
+	width: 1.5rem;
+	height: 1.5rem;
 	margin: 0;
 	accent-color: var(--rd-accent);
 }
