@@ -95,7 +95,7 @@ PR #143. A `Draft` entry in `research.json`, `playground.json` or `ideas.json` m
 
 ## Script coverage: check:* and test:* against presubmit.yml
 
-W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json.
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
 
 | Script | Presubmit | Reason |
 | --- | --- | --- |
@@ -119,11 +119,11 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | check:report-history | run (`ci-check.sh`) | — |
 | check:design-system | run (`ci-check.sh`) | — |
 | check:visual | run (`ci-check.sh`) | — |
-| check:bundle | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (bundle-fresh) |
-| check:sprite | not run | the standalone `--check` is no CI step; CI covers freshness via `check:design-system` (sprite-fresh) |
-| check:mobile | not run | local-only: report-only 375 px sweep, no CI step |
-| check:kokoro | not run | needs internet and a real browser; excluded from `pnpm check` |
-| check:a11y | not run | local-only: axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium), no CI step |
+| check:bundle | not run | why not: redundant — `check:design-system` already checks bundle freshness |
+| check:sprite | not run | why not: redundant — `check:design-system` already checks sprite freshness |
+| check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate |
+| check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser |
+| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium) |
 | test:tts | run (`unit tests` step) | — |
 | test:drafts | run (`unit tests` step) | — |
 | test:markers | run (`unit tests` step) | — |
@@ -135,7 +135,7 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:split-fragment | run (`unit tests` step) | — |
 | test:hooks | run (`unit tests` step) | — |
 | test:merge-guard | run (`unit tests` step) | — |
-| test:leaks | not run | `test-leak-rules.mjs` has no presubmit step; run by hand (`pnpm test:leaks`) |
+| test:leaks | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |
 
 ## D-8 public/ ships only files with a named reason
 
