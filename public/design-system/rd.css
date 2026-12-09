@@ -1028,8 +1028,8 @@ html:has(.rd-tabbed) { --rd-footer-width: var(--rd-navbar-width); } /* the injec
 }
 .rd-choice:hover { background: var(--rd-plain-hover); }
 .rd-choice input {
-	width: 1em;
-	height: 1em;
+	width: 1.5rem;
+	height: 1.5rem;
 	margin: 0;
 	accent-color: var(--rd-accent);
 }
@@ -1131,7 +1131,16 @@ html:has(.rd-tabbed) { --rd-footer-width: var(--rd-navbar-width); } /* the injec
 
 /* Citation links ([n] → #ref-…) are 15px inline anchors; give them a 24px tap target. a[href^="#ref"]
    covers the bare anchors some pages use (no .rd-cite class). */
-.rd-cite, a[href^="#ref"] { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+.rd-cite, .rd-ref, a[href^="#ref"] { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+
+/* Footnote and reference links are tiny inline anchors too: the superscript ref ("1", 6x15), the
+   return arrow ("↩", 12x15, a direct child of the footnote li) and the DOI link (144x16). */
+.rd-fn a, .rd-footnotes > li > a, .rd-refs .rd-doi { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; min-width: 24px; }
+
+/* Plain prose links carry no class, so the rules above never reach them; they render ~17px tall.
+   Vertical padding on an inline box grows the tappable rect without touching the line box (no
+   reflow, no wrap change), so a long link still wraps like text. */
+.rd-prose p > a:not([class]) { padding-block: 4px; }
 /* rd-chip status variants: a tinted background + a matching border turn the colour-only
    --good/--warn/--bad variants (frozen core) into proper status badges. The tint is a light mix
    of the status colour over the card ground, so a badge reads as "filled with this status" in
