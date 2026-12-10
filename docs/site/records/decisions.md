@@ -119,9 +119,48 @@ W-35 audit: all 91 files under `public/` — the 90 files `check:orphans` scans 
 
 The convention-listed directories (`design-system/`, `tts/`, `favicon/`) were verified file-by-file too: the guide, the listen player, `src/constants/icon.ts` and the build scripts load them. Method: a per-file scratch scan (not committed); `check:orphans` stays the permanent gate.
 
+## D-9 check:a11y stays out of presubmit
+
+```yaml
+date: "2026-12-10"
+instead_of: "running `check:a11y` in a presubmit shard"
+options:
+  - name: "Run axe-core in presubmit"
+    rejected_because: "it needs Chrome in the runner and sweeps five page kinds in light and dark at two widths; CLAUDE.md lists it as not in CI"
+reopen_if: "the owner adds a Chrome-backed shard"
+```
+
+`check:a11y` (axe-core WCAG 2.0/2.1 A+AA over home, a post, `/research/`, `/playground/` and a standalone page) runs locally with `CHROME_PATH` or the playwright chromium. Serious and critical findings in site code fail; owner content is only filed. The workflow in `presubmit.yml` does not call it.
+
+## D-10 check:mobile stays out of presubmit
+
+```yaml
+date: "2026-12-10"
+instead_of: "gating presubmit on the 375 px sweep"
+options:
+  - name: "Gate CI on the mobile sweep"
+    rejected_because: "the check is report-only and has no pass/fail threshold, so a CI run could not fail on it; CLAUDE.md lists it as not in CI"
+reopen_if: "the sweep gets a pass/fail budget"
+```
+
+`check:mobile` reports layout problems at 375 px for review. It is not part of the presubmit workflow.
+
+## D-11 check:kokoro stays out of presubmit
+
+```yaml
+date: "2026-12-10"
+instead_of: "running the Kokoro check in presubmit"
+options:
+  - name: "Run check:kokoro in CI"
+    rejected_because: "it needs internet: the model and the ORT runtime come from Hugging Face; CLAUDE.md keeps it out of `pnpm check`"
+reopen_if: "the model and runtime are vendored or cached in CI"
+```
+
+`check:kokoro` needs internet access, so it stays out of the offline presubmit run and is run by hand (CLAUDE.md: not in `pnpm check`).
+
 ### Script coverage: check:* and test:* against presubmit.yml
 
-W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 37 rows: 25 `check:*`, 12 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 40 rows: 25 `check:*`, 15 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
 
 | Script | Presubmit | Reason |
 | --- | --- | --- |
@@ -147,9 +186,9 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | check:visual | run (`ci-check.sh`) | — |
 | check:bundle | not run | why not: redundant — `check:design-system` already checks bundle freshness |
 | check:sprite | not run | why not: redundant — `check:design-system` already checks sprite freshness |
-| check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate |
-| check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser |
-| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium) |
+| check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate; see D-10 |
+| check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser; see D-11 |
+| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium); see D-9 |
 | test:tts | run (`unit tests` step) | — |
 | test:drafts | run (`unit tests` step) | — |
 | test:markers | run (`unit tests` step) | — |
@@ -160,6 +199,8 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:leaks-embedded | run (`unit tests` step) | — |
 | test:split-fragment | run (`unit tests` step) | — |
 | test:hooks | run (`unit tests` step) | — |
-| test:merge-guard | run (`unit tests` step) | — |
-| test:leaks | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |
-| test:thumbnails | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |
+| test:merge-guard | run (`unit tests` step), also runs `test:merge-pr` | — |
+| test:merge-pr | run (`unit tests` step), chained in `test:merge-guard` | — |
+| test:leaks | run (`unit tests` step), chained in `test:leaks-embedded` | — |
+| test:orphans | run (`script syntax` step), chained in `check:syntax` | — |
+| test:thumbnails | run (`thumbnails` step), chained in `check:thumbnails` | — |
