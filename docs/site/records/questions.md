@@ -13,8 +13,10 @@ The overview page has no vision yet. A personal site's purpose, who it is for an
 ## Q-2 Enforce branch protection for admins on master, so no PR merges with a red check?
 
 ```yaml
+state: "answered"
 recommendation: "Yes: #288 and #289 merged red with an admin override and broke the AI economy page's deep links."
 options: ["Yes, enforce for admins", "No, keep the admin override"]
+answer: "Yes, enforce for admins"
 ```
 
 Today an admin can merge a PR whose checks are red.
@@ -22,6 +24,15 @@ Today an admin can merge a PR whose checks are red.
 Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-only break-glass that is switched back in the same sitting · agy failed(trust). Both legs that ran say enforce. Agents could not apply it: the permission classifier refused the settings change, so it needs your click.
 
 ## Q-3 History leak scan (849 commits, nothing rewritten). (1) gitleaks: 1 generic-api-key finding in commit bd52cb8 (not on master); needs a human look. (2) Path/host/IP sweep of added lines: 38 commits, 80 lines, 17 of them on master; some are the leak checker's own fake fixtures. Ids: a06ab9d 7d2b8f4 4d1aeb5 4b574b4 c77b4e2 c0ad3ce 5552236 b399c4b d29f140 d1d3514 b2ad789 edbf530 e69bdd9 d57ed94 b633710 998cc3e 98d293d 90e19a4 857297c 851f861 7856fa6 772a975 71171d8 6da7e36 6890572 60c4a8f 59036ec 5198e6a 4e1db45 3f7b2dd 303cc89 2daaa13 24ffa04 2003ba3 18f843d 15030f6 1483cab 11a5411 . (3) Author or committer address is the personal gmail in 452 commits; no content hit for it beyond that. Rewrite history to remove any of these, or accept and leave as is?
+
+Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
+
+- FIXTURE: a06ab9d, 7d2b8f4 (denylist file name in docs), 4d1aeb5, 4b574b4 (leak-rule test fixtures), 998cc3e, 851f861, 303cc89 (embedded-payload test fake home), b633710, 3f7b2dd (draft-page test fixture), 90e19a4, 24ffa04 (hook rule regex), edbf530, d57ed94, 7856fa6 (leak rule regex), 1483cab, 11a5411 (design-system rule text), 71171d8, 6da7e36 (sample text on example.com).
+- FIXTURE, code word "local" matched the host regex: b399c4b, d29f140, d1d3514, b2ad789, e69bdd9, 98d293d, 6890572, 60c4a8f, 4e1db45, 15030f6.
+- REAL: c0ad3ce, 857297c, 59036ec (old site build script with a real home path, pre-leak-guard).
+- ADDRESS: 2003ba3, 5198e6a (CLAUDE.md doc with a real host name pattern; owner decides).
+- NO-HIT (not reproduced in added lines): c77b4e2, 5552236, 772a975, 18f843d, 2daaa13.
+- Not classified here: the gitleaks hit in bd52cb8 and the author-address count, both unchanged from the scan.
 
 ```yaml
 recommendation: "Leave as is: the one gitleaks hit is on a local branch never pushed (gpu-speed-test); a rewrite needs a force-push of the public history."
@@ -31,6 +42,8 @@ options: ["Leave as is", "Rewrite history to remove them"]
 ## Q-4 Grant the workflow scope to the ningsuhen GitHub token, so agents can push changes under .github/workflows (W-8 and W-12 wait on it)?
 
 ```yaml
+state: "answered"
 recommendation: "Yes: one browser click (gh auth refresh -s workflow --user ningsuhen); agents run it and you approve the prompt."
 options: ["Yes, grant workflow scope", "No, leave CI edits to you"]
+answer: "Yes, grant workflow scope"
 ```

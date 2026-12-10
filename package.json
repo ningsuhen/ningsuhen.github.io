@@ -65,6 +65,7 @@
     "test:leaks-embedded": "node --test scripts/test-leak-embedded.mjs",
     "test:orphans": "node --test scripts/test-orphans.mjs",
     "test:split-fragment": "node --test scripts/split-fragment.test.mjs",
+    "test:thumbnails": "node --test scripts/check-thumbnails.test.mjs",
     "render:mermaid": "node scripts/render-mermaid.mjs"
   },
   "dependencies": {

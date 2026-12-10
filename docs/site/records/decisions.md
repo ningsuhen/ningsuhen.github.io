@@ -162,3 +162,4 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:hooks | run (`unit tests` step) | — |
 | test:merge-guard | run (`unit tests` step) | — |
 | test:leaks | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |
+| test:thumbnails | not run | run in CI — follow-up: add to the presubmit unit-test step once the workflow scope (Q-4) lands |
