@@ -1,0 +1,1 @@
+{"item":"W-8","verify":"f1e5f97 on integration: test-leak-rules.mjs 61/61, now run by test:leaks-embedded which presubmit calls; denylist rule has no fixture (fixed private term file) · commit f1e5f97 · verify: `pnpm test:leaks` exit 0 locally","commit":"f1e5f97","at":"2026-12-10T23:03:18Z"}
