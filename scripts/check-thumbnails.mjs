@@ -3,6 +3,7 @@
 // Run: pnpm check:thumbnails
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { postSource } from "./lib/posts.mjs";
 
@@ -38,33 +39,41 @@ async function problems(label, file) {
 	return out;
 }
 
-const failures = [];
-let checked = 0;
-for (const slug of readdirSync(POSTS, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-	const index = postSource(path.join(POSTS, slug.name));
-	if (!index) continue;
-	let fm = "";
-	try {
-		fm = frontmatter(index);
-	} catch {
-		continue;
-	}
-	const label = `src/content/posts/${slug.name}`;
-	const thumb = field(fm, "thumbnail");
-	if (!thumb) {
-		if (field(fm, "draft") !== "true") {
-			failures.push(`${label}: no \`thumbnail\` in frontmatter; add a square ${SIDE}x${SIDE} thumb.webp (generate one from the post if it has no suitable image)`);
+async function main() {
+	const failures = [];
+	let checked = 0;
+	for (const slug of readdirSync(POSTS, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+		const index = postSource(path.join(POSTS, slug.name));
+		if (!index) continue;
+		let fm = "";
+		try {
+			fm = frontmatter(index);
+		} catch {
+			continue;
 		}
-		continue;
+		const label = `src/content/posts/${slug.name}`;
+		const thumb = field(fm, "thumbnail");
+		if (!thumb) {
+			if (field(fm, "draft") !== "true") {
+				failures.push(`${label}: no \`thumbnail\` in frontmatter; add a square ${SIDE}x${SIDE} thumb.webp (generate one from the post if it has no suitable image)`);
+			}
+			continue;
+		}
+		const file = thumb.startsWith("/") ? path.join(ROOT, "public", thumb) : path.resolve(POSTS, slug.name, thumb);
+		checked++;
+		failures.push(...(await problems(label, file)));
 	}
-	const file = thumb.startsWith("/") ? path.join(ROOT, "public", thumb) : path.resolve(POSTS, slug.name, thumb);
-	checked++;
-	failures.push(...(await problems(label, file)));
-}
-failures.push(...(await problems("public/images/default-thumbnail.webp", DEFAULT_THUMB)));
+	failures.push(...(await problems("public/images/default-thumbnail.webp", DEFAULT_THUMB)));
 
-if (failures.length > 0) {
-	console.error(`Thumbnail check failed (${failures.length}):\n- ${failures.join("\n- ")}`);
-	process.exit(1);
+	if (failures.length > 0) {
+		console.error(`Thumbnail check failed (${failures.length}):\n- ${failures.join("\n- ")}`);
+		process.exit(1);
+	}
+	console.log(`Thumbnail check passed: ${checked} post thumbnail(s) + default.`);
 }
-console.log(`Thumbnail check passed: ${checked} post thumbnail(s) + default.`);
+
+// Run the sweep only when executed directly (pnpm check:thumbnails); the unit test
+// (pnpm test:thumbnails) imports problems() without it.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+
+export { problems };
