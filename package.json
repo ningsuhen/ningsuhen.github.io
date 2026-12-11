@@ -46,7 +46,7 @@
     "test:feed": "node --experimental-strip-types --test scripts/feed-utils.test.ts",
     "test:markers": "node --test scripts/owner-markers.test.mjs",
     "test:voice": "node --test scripts/check-voice.test.mjs",
-    "test:dates": "node --experimental-strip-types --test scripts/date-utils.test.ts",
+    "test:dates": "node --experimental-strip-types --test scripts/date-utils.test.ts scripts/feed-utils.test.ts",
     "check:dates": "node scripts/check-dates.mjs",
     "test:design-system": "node --test scripts/design-system.test.mjs",
     "check:listen": "node scripts/check-listen.mjs",

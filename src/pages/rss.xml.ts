@@ -3,7 +3,7 @@ import { type CollectionEntry, render } from "astro:content";
 import { getContainerRenderer as mdxRenderer } from "@astrojs/mdx/container-renderer";
 import rss from "@astrojs/rss";
 import { getContainerRenderer as svelteRenderer } from "@astrojs/svelte/container-renderer";
-import { getSortedPosts } from "@utils/content-utils";
+import { getSortedPosts, postImageUrl } from "@utils/content-utils";
 import { absolutizeFeedUrls } from "@utils/feed-utils";
 import { toFeedPubDate } from "@utils/date-utils";
 import { url } from "@utils/url-utils";
@@ -137,6 +137,7 @@ export async function GET(context: APIContext) {
 				content: absolutizeFeedUrls(
 					sanitizeHtml(stripInvalidXmlChars(html[i]), SANITIZE),
 					new URL(link, site).href,
+					(src) => postImageUrl(post, src),
 				),
 			};
 		}),

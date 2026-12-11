@@ -42,6 +42,12 @@ export function postThumbnailUrl(entry: CollectionEntry<"posts">, site: string):
 	return new URL(src ?? DEFAULT_THUMBNAIL, site).href;
 }
 
+/** Built URL of an image a post references by relative path (e.g. `./deal-flow.webp`), else undefined. */
+export function postImageUrl(entry: CollectionEntry<"posts">, rel: string): string | undefined {
+	const key = path.normalize(path.join("../content/posts/", entry.id, rel)).replace(/\\/g, "/");
+	return postImages[key]?.src;
+}
+
 /** Build-time warning: published posts with no `thumbnail`. `pnpm check:thumbnails` fails on the same rule. */
 export function warnMissingThumbnails(posts: CollectionEntry<"posts">[]): void {
 	const missing = posts.filter((p) => !p.data.draft && !p.data.thumbnail).map((p) => p.id);
