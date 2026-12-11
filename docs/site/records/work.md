@@ -26,22 +26,6 @@ where: "src/pages/rss.xml.ts:43-58 and :133 (md posts render ./img relative); sr
 done_when: "a unit test of the URL rewriting passes with no build; after a build rss.xml has no relative src or href"
 ```
 
-## W-49 Speech: do not say version twice; speak a leading minus
-
-```yaml
-size: "S"
-where: "src/scripts/tts/normalize.ts:547 and :746-754; scripts/tts-normalize.test.ts"
-done_when: "pnpm test:tts passes new cases: Version v2.1.3 says version once; (-3%) says minus three percent"
-```
-
-## W-50 Add tests for speech chunking, pauses and pronunciations; fix what they find
-
-```yaml
-size: "M"
-where: "src/scripts/tts/chunk.ts pauses.ts pronounce.ts; new scripts/tts-chunk.test.ts; package.json test:tts"
-done_when: "pnpm test:tts runs the new file and passes, covering budget limits, sentence splitting and per-post override order"
-```
-
 ## W-51 Search panel: Escape closes it and focus returns to the opener
 
 ```yaml
