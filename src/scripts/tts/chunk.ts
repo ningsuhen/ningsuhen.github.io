@@ -84,21 +84,25 @@ function halve(text: string, allowWordCut: boolean): [string, string] | null {
 	return [text.slice(0, best).trim(), text.slice(best + 1).trim()];
 }
 
-/** Cuts a piece that is still too long: conjunctions first, word boundaries only past the hard cap. */
-function refine(piece: string, out: string[]): void {
+/**
+ * Cuts a piece that is still too long: conjunctions first, word boundaries only past the hard cap or the caller's
+ * maxChars (a bound the caller asked for, so it may cut inside a clause).
+ */
+function refine(piece: string, out: string[], maxChars: number): void {
 	const tooManyWords = wordCount(piece) > CHUNK.longSentenceWords * 1.6;
 	const overCap = estimateTokens(piece) > CHUNK.hardCapTokens;
-	if (!tooManyWords && !overCap) {
+	const overMax = piece.length > maxChars;
+	if (!tooManyWords && !overCap && !overMax) {
 		out.push(piece);
 		return;
 	}
-	const halves = halve(piece, overCap);
+	const halves = halve(piece, overCap || overMax);
 	if (!halves) {
 		out.push(piece);
 		return;
 	}
-	refine(halves[0], out);
-	refine(halves[1], out);
+	refine(halves[0], out, maxChars);
+	refine(halves[1], out, maxChars);
 }
 
 /**
@@ -149,7 +153,7 @@ export function splitSentence(
 	else if (current) merged.push(current);
 
 	const pieces: string[] = [];
-	for (const piece of merged) refine(piece, pieces);
+	for (const piece of merged) refine(piece, pieces, maxChars);
 	// Over the hard cap even after conjunctions: cut at words so no unit exceeds the model's window.
 	const capped: string[] = [];
 	for (const piece of pieces) {
