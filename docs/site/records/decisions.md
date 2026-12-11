@@ -204,3 +204,18 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:leaks | run (`unit tests` step), chained in `test:leaks-embedded` | — |
 | test:orphans | run (`script syntax` step), chained in `check:syntax` | — |
 | test:thumbnails | run (`thumbnails` step), chained in `check:thumbnails` | — |
+
+## D-12 pnpm audit: 7 moderate advisories stay in build-time transitive dependencies
+
+```yaml
+date: "2026-12-10"
+instead_of: "clearing all 7 moderate `pnpm audit` advisories"
+options:
+  - name: "Force the patched majors with `pnpm.overrides` (css-what 8, glob 13/14, minimatch 11)"
+    rejected_because: "each is a breaking major bump under a consumer that pins an older major — css-select 4/5/6 require css-what 6/7, @rollup/plugin-commonjs 17, shelljs and stylus require glob 7/10, and glob 10 requires minimatch 9 — so the override risks breaking `pnpm build` (not tried) to silence advisories that never reach a browser"
+  - name: "Bump the direct dependencies (astro, astro-icon, stylus, @swup/astro) so their trees pull patched transitives"
+    rejected_because: "astro is pinned at 7.4.7 and the rest are at versions chosen for the build; a bump is a separate change with its own review, not a fix for shipped code"
+reopen_if: "a patched css-what, glob or minimatch lands inside the consumers' existing ranges, or the owner accepts a direct-dependency bump"
+```
+
+W-53. `pnpm audit` reports 7 moderate advisories in 3 packages, all transitive build-time dependencies that never ship to the browser and run only on this repository's own trusted content. css-what (3 advisories: selector scope-escape, parser call-stack overflow, serializer call-stack exhaustion) reaches the build through css-select under astro-icon's cheerio, cssnano's svgo and astro's svgo. glob (2: AbortSignal cancellation bypass, absolute-ignore bypass when the root contains braces) and minimatch (2: globparts-amplification denial of service, `escape()` mismatch) reach it through microbundle/@swup and stylus. None has an auto-fix — `fixAvailable` is empty for every one — because each patched version is a major above what the consuming package allows, so `pnpm audit fix` cannot move them. The advisories are denial-of-service, parser-overflow and injection-into-the-consumer flaws triggered by malicious input (crafted selectors, glob patterns or paths), which a build over owner-authored files never sees. Forcing the majors was not tried; it risks the build and changes nothing in the shipped site, so each advisory is recorded here instead of patched. Revisit if a patched release lands within the existing ranges, or the owner accepts bumping astro, astro-icon, stylus or @swup/astro.

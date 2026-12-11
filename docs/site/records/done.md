@@ -448,3 +448,11 @@ size: "S"
 where: "src/layouts"
 done_when: "a browser check presses Escape and finds both panels closed with focus back on their buttons; passes on a fresh build"
 ```
+
+## W-53 Clear the 7 moderate pnpm audit advisories (glob, minimatch, css-what; build-time transitive)
+
+```yaml
+size: "S"
+where: "package.json, pnpm-lock.yaml"
+done_when: "pnpm audit reports none, or each remaining one is named in a decision record with why; pnpm build and check:standalone pass"
+```
