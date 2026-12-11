@@ -188,6 +188,8 @@ const RULES: ReadonlyArray<readonly [string, string, string]> = [
 	// versions and code-shaped tokens
 	["version", "Upgrade to v1.2.3 now.", "Upgrade to version one point two point three now."],
 	["version-minor", "Python v3.12 works.", "Python version three point twelve works."],
+	["version-word", "Version v2.1.3 is out.", "Version two point one point three is out."],
+	["minus-paren", "The change was (-3%) overall.", "The change was, minus three percent, overall."],
 	["version-bare", "Tested on 1.27.0 only.", "Tested on one point twenty-seven point zero only."],
 	["file-name", "Run deploy.sh first.", "Run deploy dot S H first."],
 	["file-json", "Edit config.json today.", "Edit config dot Jason today."],
