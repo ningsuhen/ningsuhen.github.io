@@ -3,7 +3,8 @@ import { type CollectionEntry, render } from "astro:content";
 import { getContainerRenderer as mdxRenderer } from "@astrojs/mdx/container-renderer";
 import rss from "@astrojs/rss";
 import { getContainerRenderer as svelteRenderer } from "@astrojs/svelte/container-renderer";
-import { getSortedPosts } from "@utils/content-utils";
+import { getSortedPosts, postImageUrl } from "@utils/content-utils";
+import { absolutizeFeedUrls } from "@utils/feed-utils";
 import { toFeedPubDate } from "@utils/date-utils";
 import { url } from "@utils/url-utils";
 import type { APIContext } from "astro";
@@ -120,18 +121,26 @@ const SANITIZE: sanitizeHtml.IOptions = {
 export async function GET(context: APIContext) {
 	const blog = await getSortedPosts();
 	const html = await Promise.all(blog.map(feedHtml));
+	const site = context.site ?? "https://ningsuhen.github.io";
 
 	return rss({
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",
-		site: context.site ?? "https://ningsuhen.github.io",
-		items: blog.map((post, i) => ({
-			title: post.data.title,
-			pubDate: toFeedPubDate(post.data.published),
-			description: post.data.description || "",
-			link: url(`/posts/${post.id}/`),
-			content: sanitizeHtml(stripInvalidXmlChars(html[i]), SANITIZE),
-		})),
+		site,
+		items: blog.map((post, i) => {
+			const link = url(`/posts/${post.id}/`);
+			return {
+				title: post.data.title,
+				pubDate: toFeedPubDate(post.data.published),
+				description: post.data.description || "",
+				link,
+				content: absolutizeFeedUrls(
+					sanitizeHtml(stripInvalidXmlChars(html[i]), SANITIZE),
+					new URL(link, site).href,
+					(src) => postImageUrl(post, src),
+				),
+			};
+		}),
 		customData: `<language>${siteConfig.lang}</language>`,
 	});
 }

@@ -544,7 +544,7 @@ const SYMBOLS: ReadonlyArray<readonly [RegExp, string]> = [
 	[/÷/g, " divided by "],
 	[/×/g, " times "],
 	[/±/g, " plus or minus "],
-	[/−|(?<=\s)-(?=\d)/g, " minus "],
+	[/−|(?<=^|[\s(\[])-(?=\d)/g, " minus "],
 	[/\s*(?:→|⇒|->|=>)\s*/g, " to "],
 	[/<-|[←↑↓↔⇐]/g, ""],
 	[/(?<![=<>!])\s*=\s*(?![=>])/g, " equals "],
@@ -746,9 +746,9 @@ export function normalizeForSpeech(input: string): string {
 	// Versions: "v1.2.3" and dotted triples are read part by part.
 	text = text
 		.replace(
-			/\b[vV](\d+(?:\.\d+)*)\b/g,
-			(_m, v: string) =>
-				`version ${v
+			/\b([Vv]ersion\s+)?[vV](\d+(?:\.\d+)*)\b/g,
+			(_m, word: string | undefined, v: string) =>
+				`${word ?? "version "}${v
 					.split(".")
 					.map((p) => numberWords(p))
 					.join(" point ")}`,

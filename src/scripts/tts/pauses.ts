@@ -28,8 +28,10 @@ const HEADING = /^H[1-6]$/;
 
 /** Seconds of silence after a sentence, at speed 1. */
 export function pauseAfter(context: PauseContext): number {
-	if (HEADING.test(context.tag)) return PAUSE_S.heading;
-	if (context.endsBlock && context.tag === "LI") return PAUSE_S.listItem;
+	// Upper-cased like pauseClass() in chunk.ts, so "h2" and "H2" get the same pause.
+	const tag = context.tag.toUpperCase();
+	if (HEADING.test(tag)) return PAUSE_S.heading;
+	if (context.endsBlock && tag === "LI") return PAUSE_S.listItem;
 	if (context.endsBlock) return PAUSE_S.paragraph;
 	return PAUSE_S.sentence;
 }

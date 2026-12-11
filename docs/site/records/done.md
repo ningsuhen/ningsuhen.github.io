@@ -399,3 +399,19 @@ where: "scripts"
 agent: "claude"
 done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing check and asserts non-zero exit without merging; pnpm test:merge-pr passes"
 ```
+
+## W-49 Speech: do not say version twice; speak a leading minus
+
+```yaml
+size: "S"
+where: "src/scripts/tts/normalize.ts:547 and :746-754; scripts/tts-normalize.test.ts"
+done_when: "pnpm test:tts passes new cases: Version v2.1.3 says version once; (-3%) says minus three percent"
+```
+
+## W-50 Add tests for speech chunking, pauses and pronunciations; fix what they find
+
+```yaml
+size: "M"
+where: "src/scripts/tts/chunk.ts pauses.ts pronounce.ts; new scripts/tts-chunk.test.ts; package.json test:tts"
+done_when: "pnpm test:tts runs the new file and passes, covering budget limits, sentence splitting and per-post override order"
+```

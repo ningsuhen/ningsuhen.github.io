@@ -58,6 +58,22 @@ const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
 	}
 };
 
+// Escape closes the open panel and returns focus to the control that opens it. The focus call must not
+// reopen the panel through the desktop input's focus handler, so `returningFocus` gates that handler.
+let returningFocus = false;
+const closeOnEscape = (e: KeyboardEvent): void => {
+	if (e.key !== "Escape") return;
+	const panel = document.getElementById("search-panel");
+	if (!panel || panel.classList.contains("float-panel-closed")) return;
+	const opener = window.matchMedia("(min-width: 1024px)").matches
+		? "#search-bar input"
+		: "#search-switch";
+	returningFocus = true;
+	document.querySelector<HTMLElement>(opener)?.focus();
+	returningFocus = false;
+	panel.classList.add("float-panel-closed");
+};
+
 const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 	if (!keyword) {
 		setPanelVisibility(false, isDesktop);
@@ -98,6 +114,7 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 };
 
 onMount(() => {
+	document.addEventListener("keydown", closeOnEscape);
 	if (new URLSearchParams(location.search).has("search")) {
 		document.querySelector<HTMLInputElement>("#search-bar input")?.focus();
 	}
@@ -137,6 +154,7 @@ onMount(() => {
 			}
 		}, 2000); // Adjust timeout as needed
 	}
+	return () => document.removeEventListener("keydown", closeOnEscape);
 });
 
 $: if (initialized && keywordDesktop) {
@@ -158,7 +176,7 @@ $: if (initialized && keywordMobile) {
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
     <Icon icon={searchIcon} class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"></Icon>
-    <input placeholder="{i18n(I18nKey.search)}" aria-label="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:focus={() => search(keywordDesktop, true)}
+    <input placeholder="{i18n(I18nKey.search)}" aria-label="{i18n(I18nKey.search)}" bind:value={keywordDesktop} on:focus={() => !returningFocus && search(keywordDesktop, true)}
            class="transition-all pl-10 text-sm bg-transparent
          h-full w-40 active:w-60 focus:w-60 text-50"
     >

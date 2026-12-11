@@ -305,6 +305,22 @@ setClickOutsideToClose("display-setting", ["display-setting", "display-settings-
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
 setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
 
+// Escape closes the open display-settings or nav-menu panel and returns focus to its button.
+const panelButtons: [string, string][] = [
+	["display-setting", "display-settings-switch"],
+	["nav-menu-panel", "nav-menu-switch"],
+];
+document.addEventListener("keydown", (event) => {
+	if (event.key !== "Escape") return;
+	for (const [panel, button] of panelButtons) {
+		const panelDom = document.getElementById(panel);
+		if (!panelDom || panelDom.classList.contains("float-panel-closed")) continue;
+		panelDom.classList.add("float-panel-closed");
+		document.getElementById(button)?.focus();
+		return;
+	}
+});
+
 
 function loadHue() {
 	setHue(getHue())
