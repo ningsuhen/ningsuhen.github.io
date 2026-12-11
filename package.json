@@ -43,6 +43,7 @@
     "check:mobile": "node scripts/check-mobile.mjs",
     "test:tts": "node --experimental-strip-types --test scripts/tts-normalize.test.ts scripts/tts-sha256.test.ts",
     "test:drafts": "node --test scripts/test-draft-pages.mjs",
+    "test:feed": "node --experimental-strip-types --test scripts/feed-utils.test.ts",
     "test:markers": "node --test scripts/owner-markers.test.mjs",
     "test:voice": "node --test scripts/check-voice.test.mjs",
     "test:dates": "node --experimental-strip-types --test scripts/date-utils.test.ts",
