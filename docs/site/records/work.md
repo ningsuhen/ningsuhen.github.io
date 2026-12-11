@@ -33,3 +33,11 @@ size: "S"
 where: "src/components/Search.svelte:45-60 and :158-200"
 done_when: "a browser check presses Escape and finds the panel closed with focus restored; passes on a fresh build"
 ```
+
+## W-52 Escape closes the nav menu and display-settings panels on site pages
+
+```yaml
+size: "S"
+where: "src/layouts"
+done_when: "a browser check presses Escape and finds both panels closed with focus back on their buttons; passes on a fresh build"
+```
