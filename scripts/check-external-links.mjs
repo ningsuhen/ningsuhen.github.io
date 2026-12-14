@@ -53,6 +53,16 @@ const ALLOWLIST = [
 const allowReason = (key) => ALLOWLIST.find((a) => key.startsWith(a.prefix))?.reason;
 const allowedSkipped = new Set(); // allowlisted links skipped this run (reported, not probed)
 
+// Endpoints their owner has retired: the server answers 410 and names a successor. Matched as a prefix
+// of the href and checked without the network, so the PR gate refuses a re-export that brings a dead
+// link back (the weekly sweep only sees it after it is live).
+const RETIRED = [
+	{
+		prefix: "https://clob.polymarket.com/prices-history",
+		use: "https://data-api.polymarket.com/v2/prices-history?token_id=<id>&interval=max&bucket_seconds=86400",
+	},
+];
+
 function htmlFiles(dir) {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
 		const full = path.join(dir, e.name);
@@ -119,6 +129,28 @@ function checkRss() {
 	return { ok: problems.length === 0, problems, items };
 }
 
+// ---- retired endpoints (no network) ----------------------------------------------------------------
+const urlPathOf = (file) => {
+	const rel = path.relative(DIST, file).split(path.sep).join("/");
+	return rel.endsWith("index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
+};
+
+function checkRetired() {
+	const problems = [];
+	for (const file of htmlFiles(DIST)) {
+		const html = readFileSync(file, "utf8").replace(INERT, "");
+		const counts = new Map();
+		for (const m of html.matchAll(ATTR)) {
+			const raw = (m[3] ?? m[4] ?? "").trim();
+			const hit = RETIRED.find((r) => raw.startsWith(r.prefix));
+			if (hit) counts.set(hit, (counts.get(hit) ?? 0) + 1);
+		}
+		for (const [hit, n] of counts)
+			problems.push(`${urlPathOf(file)} has ${n} link(s) to the retired ${hit.prefix}; use ${hit.use}`);
+	}
+	return { ok: problems.length === 0, problems };
+}
+
 // ---- external links --------------------------------------------------------------------------------
 function externalTargets(html) {
 	html = html.replace(INERT, "");
@@ -176,16 +208,13 @@ if (!existsSync(DIST)) notFound.push(`no such dist dir: ${DIST}`);
 
 const r404 = notFound.length ? { ok: false, problems: notFound } : check404();
 const rRss = notFound.length ? { ok: false, problems: notFound } : checkRss();
+const rRetired = notFound.length ? { ok: false, problems: notFound } : checkRetired();
 
 let links = null;
 if (!NO_NETWORK && !notFound.length) {
 	// url -> the pages that link to it (so the weekly issue can say where each broken link lives).
 	const sources = new Map();
-	const pages = htmlFiles(DIST).map((file) => {
-		const rel = path.relative(DIST, file).split(path.sep).join("/");
-		const urlPath = rel.endsWith("index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
-		return { file, urlPath };
-	});
+	const pages = htmlFiles(DIST).map((file) => ({ file, urlPath: urlPathOf(file) }));
 	for (const { file, urlPath } of pages)
 		for (const u of externalTargets(readFileSync(file, "utf8"))) {
 			if (!sources.has(u)) sources.set(u, new Set());
@@ -208,18 +237,22 @@ const report = {
 	checkedAt: new Date().toISOString(),
 	f404: r404,
 	fRss: rRss,
+	fRetired: rRetired,
 	links,
 };
 
 const brokenCount =
 	(r404.problems.length ? 1 : 0) +
 	(rRss.problems.length ? 1 : 0) +
+	rRetired.problems.length +
 	(links ? links.broken.length + links.unreachable.length : 0);
 
 console.log(`\n404 page: ${r404.ok ? "ok" : "FAILED"}`);
 for (const p of r404.problems) console.log(`  - ${p}`);
 console.log(`rss.xml:  ${rRss.ok ? "ok" : "FAILED"}${rRss.items ? ` (${rRss.items} items)` : ""}`);
 for (const p of rRss.problems) console.log(`  - ${p}`);
+console.log(`retired:  ${rRetired.ok ? "ok" : "FAILED"}`);
+for (const p of rRetired.problems) console.log(`  - ${p}`);
 if (links) {
 	console.log(
 		`links:    ${links.total} checked (${links.allowed} allowlisted) — ${links.broken.length} broken, ${links.blocked.length} blocked, ${links.unreachable.length} unreachable`,
