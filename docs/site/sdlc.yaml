@@ -26,6 +26,6 @@ nav:
   - group: "Design"
     pages: ["ui", "architecture", "codeplan", "security"]
   - group: "Deliver"
-    pages: ["decisions", "plan", "status", "perf", "validation", "operations"]
+    pages: ["decisions", "plan", "status", "perf", "validation", "operations", "landing"]
   - group: "Evidence"
     pages: ["review", "brainstorm", "sources"]

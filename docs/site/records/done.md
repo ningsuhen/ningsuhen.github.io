@@ -355,6 +355,15 @@ where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read on
 done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
 ```
 
+## W-38 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
+
+```yaml
+size: "M"
+where: "src"
+agent: "claude"
+done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
+```
+
 ## W-39 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
 
 ```yaml
@@ -398,6 +407,24 @@ size: "S"
 where: "scripts"
 agent: "claude"
 done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing check and asserts non-zero exit without merging; pnpm test:merge-pr passes"
+```
+
+## W-44 Unit-test the thumbnail rules in check-thumbnails.mjs (size, 60 KB cap, missing file) with fixtures
+
+```yaml
+size: "S"
+where: "scripts/check-thumbnails.mjs:26-38"
+agent: "claude"
+done_when: "A test file runs problems() on a missing, non-square, oversized and conforming fixture; pnpm test:thumbnails exits 0 and is wired as a script"
+```
+
+## W-46 Classify the 38 Q-3 history-scan commits as fixture, real or address-only, as evidence for the owner
+
+```yaml
+size: "S"
+where: "scripts"
+agent: "claude"
+done_when: "Q-3 evidence in records/questions.md lists each id as FIXTURE, REAL or ADDRESS, with the rule that matched; no history change; the owner answer stays blank"
 ```
 
 ## W-47 Run check:a11y and fix serious/critical findings in site code

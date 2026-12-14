@@ -12,13 +12,14 @@ summary: Stages that each produce evidence, and the condition that stops the wor
 <Cards>
 | Stage | Build | Measure | Stop if |
 |---|---|---|---|
-| 1. Open fixes | W-1 and W-2 | The weekly link check is clean; no Fuwari page carries fragment CSS | A fix breaks a CI check that passed before |
-| 2. Vision | The owner answers Q-1; the design pages follow from it | The overview states the vision in the owner's words | The owner decides the doc is not worth keeping |
+| 1. Open fixes (done) | W-1 and W-2, then W-3 to W-53 | No Fuwari page carries fragment CSS; the checks listed on [Decisions](#decisions) pass | A fix breaks a CI check that passed before |
+| 2. Audit gaps (now) | W-54 (fixed on integration), W-55 to W-60 | The weekly link check is clean on `master`; `pnpm sync` moves the preview; `check:leaks` applies the private terms in a worktree; admins cannot merge red | A fix breaks a CI check that passed before |
+| 3. Vision | The owner answers Q-1; the design pages follow from it | The overview states the vision in the owner's words | The owner decides the doc is not worth keeping |
 </Cards>
 
 ### Dates
 
-The stages have no dates. Stage 1 runs as fixes land; stage 2 waits on the owner.
+The stages have no dates. Stage 1 closed on 2026-12-10; stage 2 runs as fixes land; stage 3 waits on the owner.
 
 ## Work packages
 

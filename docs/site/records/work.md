@@ -1,10 +1,92 @@
 # Work
 
-## W-38 Clear chronic check:mobile findings on 11 site pages (clipped text, tap targets under 24px, text under 11px)
+## W-54 Repoint the 24 retired Polymarket price-history links on the AI economy report
+
+```yaml
+size: "S"
+where: "src/standalone/research/ai-economy/body.html, scripts/check-external-links.mjs"
+agent: "claude"
+done_when: "No clob.polymarket.com/prices-history link is left in src/ or public/, and scripts/check-external-links.mjs (network run on a fresh build) lists 0 broken links"
+verify: ["! rg -q 'clob\\.polymarket\\.com/prices-history' src public", "pnpm -s test:links"]
+tags: ["bug"]
+repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/prices-history prints 410"
+```
+
+The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor. It covers no requirement yet: requirements wait on Q-1.
+
+## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
 
 ```yaml
 size: "M"
-where: "src"
-agent: "claude"
-done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
+priority: "high"
+where: "scripts/check-external-links.mjs, scripts/check-external-links.test.mjs, scripts/update-link-issue.mjs"
+done_when: "The sweep probes each distinct full URL (query kept), confirms a broken or unreachable result with one GET retry, reports a final non-2xx, and fixture tests cover each rule"
+verify: ["pnpm -s test:links"]
+tags: ["bug"]
+repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12-14 run 1 reported a 404 and run 2 a timeout, on two links that answer 200 to curl"
 ```
+
+Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise. It covers no requirement yet: requirements wait on Q-1.
+
+## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
+
+```yaml
+size: "S"
+priority: "high"
+where: "scripts/sync-dev-next.sh, scripts/test-pre-push.sh, .gitignore"
+done_when: "pnpm sync fast-forwards dev/next to origin/master while untracked tool files sit in the primary checkout, a fixture test proves it, and a master merge triggers the sync"
+verify: ["test \"$(git rev-list --count dev/next..origin/master)\" = 0"]
+tags: ["bug"]
+repro: "git rev-list --count dev/next..origin/master prints 99"
+```
+
+Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Ignore the tool files or count tracked changes only, and run the sync when master moves. It covers no requirement yet: requirements wait on Q-1.
+
+## W-57 check:leaks in a worktree applies the private term list
+
+```yaml
+size: "S"
+priority: "high"
+where: "scripts/check-public-leaks.mjs, scripts/test-leak-rules.mjs"
+done_when: "check:leaks run in any worktree reads the primary checkout's private term file, prints how many terms it applied, and a fixture test covers a worktree run"
+verify: ["pnpm -s test:leaks"]
+tags: ["bug"]
+repro: "pnpm check:leaks in the integration checkout ends with (no local denylist)"
+```
+
+Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. Checked on 2026-12-14 with the list copied into a worktree: 631 files clean on integration 8956c05. It covers no requirement yet: requirements wait on Q-1.
+
+## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
+
+```yaml
+size: "S"
+priority: "medium"
+where: "docs/site"
+done_when: "sdlc.yaml says sdlc-template:v3 on integration, arta sdlc check prints no template warning, and K-2, K-3 and K-4 each cite a W- or D-"
+verify: ["rg -q 'sdlc-template:v3' docs/site/sdlc.yaml"]
+```
+
+Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both. It covers no requirement yet: requirements wait on Q-1.
+
+## W-59 Apply Q-2: turn on branch protection for admins on master
+
+```yaml
+size: "S"
+priority: "high"
+where: "docs/site/records/risks.md"
+done_when: "gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled prints true, and K-1 names this item"
+verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true"]
+```
+
+Severity: major. Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 the setting is still off (`enforce_admins: false`; required checks `check` and `gitleaks`). K-1 stays open until it is on: a red PR can still be merged with the admin override, as #288 and #289 were. The change is a repository setting, so an agent runs it only with the owner's click (Q-2 notes the last attempt was refused). It covers no requirement yet: requirements wait on Q-1.
+
+## W-60 Papercuts: Listen consent copy, PR-conflicts startup, merge wording, warnings
+
+```yaml
+size: "M"
+priority: "low"
+where: "src/components/ListenPlayer.astro, .github/workflows, CLAUDE.md, docs/site/records/decisions.md"
+done_when: "Each of the five findings in the body is fixed or has a decision record saying why not; pnpm build prints no astro-icon warning; a pull_request_target run of PR conflicts starts"
+```
+
+Severity: minor. (1) The Listen consent dialog describes "Light: CPU, about 115 MB" (`ListenPlayer.astro:104`) but its button is hidden while the CPU tier is off (`listen-player.ts:629`). (2) Every `pull_request_target` run of PR conflicts is a startup failure, 12 of 12 since 2026-12-05; the 30-minute schedule does the work. (3) CLAUDE.md and D-5 say master merges by squash; #302 to #309 are merge commits. (4) Each build warns that `src/icons` is missing (astro-icon). (5) Three actions still target Node 20. It covers no requirement yet: requirements wait on Q-1.
