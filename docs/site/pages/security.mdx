@@ -3,5 +3,51 @@ id: security
 title: Security
 icon: shield-check
 summary: Who may do what, which data may influence it, and when a person is asked.
-status: na
 ---
+
+## Authority
+
+### Granting
+
+The repository has one collaborator, the owner, as admin. It has no deploy keys and no webhooks. A merge to `master` is the owner's call: `master` is the public site.
+
+Each workflow declares its own permissions. Deploy holds `pages: write` and `id-token: write` and nothing else. PR conflicts runs on `pull_request_target` with write access to PRs and issues, so it checks out only `.github/scripts` from the default branch, keeps no token in the checkout, and never runs a PR's code.
+
+Branch protection on `master` requires `check` and `gitleaks`. It does not bind admins yet (K-1, W-59).
+
+### Credentials
+
+The site holds none. Deploy signs in to Pages with a short-lived token GitHub issues per run; no secret is stored for it. Secrets are kept out of the repository by gitleaks in the local pre-commit hook and in the `gitleaks` CI job.
+
+## Data flow
+
+### Untrusted input
+
+The pages are static and take no input from a server. Search and the archive read the URL and post titles; titles are escaped and URL parameters are not written to the page as HTML (reviewed 2026-12-14). Comments are giscus, inside its own frame.
+
+### Where data leaves
+
+On load, a page contacts no host but the site's own (measured on six page kinds, 2026-12-14). A reader's action is what starts each outside request:
+
+| Request | Starts when | Pinned |
+| --- | --- | --- |
+| Comments (giscus) | the reader scrolls to them on a post, or clicks "Load comments" on a standalone page | no |
+| Voice model (Hugging Face) | the reader accepts the Listen dialog | a commit, and a SHA-256 per file |
+| Voice runtime (jsDelivr) | the same | a versioned URL, size and SHA-256 |
+| Playground model (Hugging Face) | the reader presses its download button | the expected size; the file is checked before use |
+
+Nothing private may be published: `pnpm check:leaks` scans sources and the build for local paths, machine names, internal addresses, emails, keys, image metadata and a private list of terms, and CI runs it on every PR.
+
+### Where this is weaker than we want
+
+- An admin can merge a red PR (K-1; W-59 turns the setting on).
+- The site answers plain HTTP without a redirect, and GitHub secret scanning is off (W-59, Q-9).
+- Workflow actions are named by tags their owners can move, including in Deploy (W-63).
+- The private term list exists in one checkout only, so a worktree's leak check runs without it; PR descriptions are not scanned at all (W-57, W-61).
+- History holds what the guard was too late for (Q-3, Q-6, Q-7).
+
+## Approval
+
+### When a person is asked
+
+The owner decides merges to `master`, repository settings, anything that touches accounts, and any rewrite of public history or public PR text. Agents decide the rest and record it as a decision.

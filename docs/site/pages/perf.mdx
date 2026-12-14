@@ -3,5 +3,20 @@ id: perf
 title: Perf
 icon: chart-spline
 summary: Measured results, recorded as versions you can compare.
-status: na
 ---
+
+## Overview
+
+`pnpm check:cwv` is the gate: CI measures LCP, CLS and TBT on four pages (home, a post, a report, a playground) at a mobile and a desktop width, with a 4x CPU throttle, and takes the median of three runs. The budget in `scripts/cwv-budget.json` is LCP 2,500 ms, CLS 0.1 and TBT 300 ms at both widths. Requests to other hosts are aborted, so the numbers depend only on the built site.
+
+Each version below is one run of that check, plus the size of the build. Version 1 was measured during the audit of 2026-12-14 on a machine under heavy load, so its times are an upper bound.
+
+<Perf view="overview" />
+
+## Versions
+
+<Perf view="versions" />
+
+## Compare
+
+<Perf view="compare" />
