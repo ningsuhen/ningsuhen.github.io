@@ -7,12 +7,12 @@ summary: What this is, where it stands, and where to start.
 
 ## Verdict
 
-**A live personal site that passes its checks, with six open items and no written vision yet.** The site is built and deployed on every merge to `master`. An audit on 2026-12-14 crawled the live site (145 pages, no broken internal link or asset), ran every check on a fresh build, and found one break: 24 dead source links on the AI economy report, fixed on integration (W-54). The owner owes three answers: the vision ([Q-1](#Q-1)), the history scan ([Q-3](#Q-3)) and the email setting ([Q-6](#Q-6)).
+**A live personal site that passes its checks, with seven open items and no written vision yet.** The site is built and deployed on every merge to `master`. An audit on 2026-12-14 crawled the live site (145 pages, no broken internal link or asset), ran every check on a fresh build, and found one break: 24 dead source links on the AI economy report, fixed on integration (W-54). The owner owes four answers: the vision ([Q-1](#Q-1)), the history scan ([Q-3](#Q-3)), the email setting ([Q-6](#Q-6)) and the PR descriptions ([Q-7](#Q-7)).
 
 ### The verdict in five lines
 
 1. The site is live: posts, research reports, playground demos and ideas ([Plan](#plan)).
-2. 50 items are done. W-54 is fixed on integration and reaches the live site with the next merge to `master`; W-55 to W-60 are open ([Plan](#plan)).
+2. 50 items are done. W-54 is fixed on integration and reaches the live site with the next merge to `master`; W-55 to W-61 are open ([Plan](#plan)).
 3. The vision is the owner's to write, so it waits on [Q-1](#Q-1).
 4. Agents write the code; the owner approves posts in their own voice.
 5. Every change passes CI, including a leak scan, before it merges. An admin can still merge a red PR until W-59 lands (K-1).
@@ -28,7 +28,7 @@ The vision, readers and success measures. Requirements, architecture and the oth
 </Warn>
 
 <Warn title="Known gaps">
-Merges made on GitHub write the owner's personal address into public history (Q-6). The private leak terms are not applied in worktrees (W-57). The weekly link sweep drops each link's query and reports one-off network errors as broken (W-55). The local preview branch is 99 commits behind `master` (W-56).
+Merges made on GitHub write the owner's personal address into public history (Q-6). Five merged PR descriptions carry a local path or machine-name fragments (W-61, Q-7). The private leak terms are not applied in worktrees (W-57). The weekly link sweep drops each link's query and reports one-off network errors as broken (W-55). The local preview branch is 99 commits behind `master` (W-56).
 </Warn>
 
 ### How to read this

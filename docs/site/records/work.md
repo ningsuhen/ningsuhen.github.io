@@ -40,7 +40,7 @@ tags: ["bug"]
 repro: "git rev-list --count dev/next..origin/master prints 99"
 ```
 
-Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Ignore the tool files or count tracked changes only, and run the sync when master moves. It covers no requirement yet: requirements wait on Q-1.
+Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves. It covers no requirement yet: requirements wait on Q-1.
 
 ## W-57 check:leaks in a worktree applies the private term list
 
@@ -86,7 +86,20 @@ Severity: major. Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 th
 size: "M"
 priority: "low"
 where: "src/components/ListenPlayer.astro, .github/workflows, CLAUDE.md, docs/site/records/decisions.md"
-done_when: "Each of the five findings in the body is fixed or has a decision record saying why not; pnpm build prints no astro-icon warning; a pull_request_target run of PR conflicts starts"
+done_when: "Each of the six findings in the body is fixed or has a decision record saying why not; pnpm build prints no astro-icon warning; a pull_request_target run of PR conflicts starts"
 ```
 
-Severity: minor. (1) The Listen consent dialog describes "Light: CPU, about 115 MB" (`ListenPlayer.astro:104`) but its button is hidden while the CPU tier is off (`listen-player.ts:629`). (2) Every `pull_request_target` run of PR conflicts is a startup failure, 12 of 12 since 2026-12-05; the 30-minute schedule does the work. (3) CLAUDE.md and D-5 say master merges by squash; #302 to #309 are merge commits. (4) Each build warns that `src/icons` is missing (astro-icon). (5) Three actions still target Node 20. It covers no requirement yet: requirements wait on Q-1.
+Severity: minor. (1) The Listen consent dialog describes "Light: CPU, about 115 MB" (`ListenPlayer.astro:104`) but its button is hidden while the CPU tier is off (`listen-player.ts:629`). (2) Every `pull_request_target` run of PR conflicts is a startup failure, 12 of 12 since 2026-12-05; the 30-minute schedule does the work. (3) CLAUDE.md and D-5 say master merges by squash; #302 to #309 are merge commits. (4) Each build warns that `src/icons` is missing (astro-icon). (5) Three actions still target Node 20. (6) Without a terminal `pnpm dev:agent` detaches and keeps running; CLAUDE.md does not say to stop it with `pnpm astro dev stop`. It covers no requirement yet: requirements wait on Q-1.
+
+## W-61 Public PR text: redact five merged PR descriptions and scan PR bodies
+
+```yaml
+size: "M"
+priority: "high"
+where: "scripts/check-public-leaks.mjs, scripts/merge-pr.sh, .github/workflows/presubmit.yml"
+done_when: "PRs 62, 73, 76, 79 and 85 pass the leak rules and their old revisions are deleted; a PR whose title or body fails the leak rules fails a CI step; a fixture test covers it"
+tags: ["bug"]
+repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count above 0"
+```
+
+Severity: major (leak, low sensitivity, public since October). The no-leaks rule covers PR text, but nothing scans it. A sweep of all 307 PR titles and bodies on 2026-12-14 found five: #79 holds a local absolute path; #62, #73 and #85 quote a scan command whose pattern names a machine and a home-relative folder; #76 holds a home-relative path. Issue bodies, 69 issue comments, 5 review comments, the discussion and 4,853 lines of commit messages are clean. Editing a body leaves the old revision readable until the owner deletes it (Q-7). It covers no requirement yet: requirements wait on Q-1.

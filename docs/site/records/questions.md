@@ -57,3 +57,13 @@ category: "credentials"
 ```
 
 Every merge of the integration PR made on GitHub is authored with the account's primary address. Since 2026-12-09 that is 8 merge commits on master (a5faf99, 3bee974, f783b69, 49c8924, e2d70b2, e1ff2b6, 572edcb, 8956c05); agent commits already use the noreply address. Q-3 covers the history; this stops new ones. Agents cannot change an account setting.
+
+## Q-7 Redact the descriptions of merged PRs 62, 73, 76, 79 and 85 (a local path and machine-name fragments are public there) and delete their old revisions? Recommend: yes.
+
+```yaml
+recommendation: "Yes: an agent rewrites the five descriptions; you delete each old revision from the PR's edited menu (five clicks). No git history changes."
+options: ["Yes, redact and I delete the revisions", "No, leave them"]
+category: "release"
+```
+
+W-61 has the evidence. The values are low in sensitivity but break the no-leaks rule for PR text. GitHub keeps every earlier revision of a description readable until a repository admin deletes it, so the agent's edit alone does not remove them.
