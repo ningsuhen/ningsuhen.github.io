@@ -3,5 +3,46 @@ id: operations
 title: Operations
 icon: activity
 summary: The controls a person has while it runs, and what to do when something goes wrong.
-status: na
 ---
+
+## Run-time controls
+
+### What runs
+
+The site is static: once deployed, nothing runs but GitHub Pages serving files. Five workflows act for it.
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| Presubmit | every pull request and push to `master` | jobs `check` and `gitleaks`; a merge needs both green |
+| Deploy | push to `master` | builds the site and publishes it |
+| Visual baseline | push to `master` | refreshes the screenshots `check:visual` compares against |
+| External link check | Sundays | probes every external link; opens or updates one issue, "Broken external links" |
+| PR conflicts | every 30 minutes | labels and comments on a PR that conflicts with `master` |
+
+### What the owner controls
+
+- A post with `draft: true` is not built, and is in neither the sitemap nor the feed.
+- Owner markers in a post never reach the build: `check:markers` fails the PR if one does.
+- The voice model, and comments on a report, playground or idea page, load only after the reader clicks. A post's comments load when the reader scrolls to them.
+
+### What an agent runs
+
+All work lands on `integration`; the only PR is `integration` into `master` (D-5). `pnpm merge-pr <number>` merges it: it refuses a red PR, arms auto-merge while checks run, and refuses when the local branch is ahead of the PR head. `pnpm check:leaks` runs before every PR. The script coverage table under D-11 says which of the 42 `check:*` and `test:*` scripts CI runs, and why the rest stay local.
+
+## Incidents
+
+| Sign | What it means | Do |
+| --- | --- | --- |
+| Presubmit red on a PR | a check or gitleaks failed | fix on `integration`; never merge red (K-1) |
+| Deploy red on `master` | the build or the Pages upload failed | the last good deploy stays live; fix forward, or revert the commit through a PR |
+| "Broken external links" issue opened | a link answered an error in the weekly sweep | confirm it by hand first (W-55: the sweep raises false alarms), then repoint the link; an endpoint that is gone for good goes on the retired list in `scripts/check-external-links.mjs`, so the PR gate refuses it from then on (W-54) |
+| A leak is found in a published page | private text reached `master` | remove it and deploy; a leak that stays in history goes to the owner (Q-3), never a rewrite without a yes |
+| PR conflicts shows a startup failure | the run triggered by a PR event did not start | the 30-minute run does the work (W-60) |
+
+Rollback is a revert: revert the merge on `master` through a PR, and Deploy publishes the previous content, as #276 did for #274.
+
+## Release and update
+
+A release is a merge to `master`: Deploy publishes within minutes, and there is no staging site. The local preview mirror is out of date until W-56 lands.
+
+Dependabot proposes npm updates weekly, minor and patch grouped into one PR; Astro majors are bumped by hand. Workflow actions are not updated by anything yet (W-63).

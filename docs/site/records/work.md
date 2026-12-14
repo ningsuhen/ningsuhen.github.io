@@ -75,7 +75,7 @@ size: "S"
 priority: "high"
 needs: ["Q-9"]
 where: "docs/site/records/risks.md"
-done_when: "gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled prints true; http://ningsuhen.github.io/ redirects to https; the secret-scanning alerts API no longer answers disabled; K-1 names this item"
+done_when: "enforce_admins is true on master; plain http redirects to https; the secret-scanning alerts API no longer answers disabled; the Actions token defaults to read; K-1 names this item"
 verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true", "gh api 'repos/ningsuhen/ningsuhen.github.io/secret-scanning/alerts?state=open' --jq length"]
 ```
 
@@ -112,19 +112,19 @@ Severity: major (leak, low sensitivity, public since October). The no-leaks rule
 size: "M"
 priority: "medium"
 where: "docs/site"
-done_when: "requirements.mdx is no longer status: na; each rule CI enforces has an R- record naming its check; every open W- cites the R- it covers; arta sdlc check prints no covers-no-requirement warning for open items"
+done_when: "requirements.mdx is written; each rule CI enforces has an R- record naming its check; every open W- cites its R-; arta sdlc check prints no covers-no-requirement warning for open items"
 verify: ["! rg -q 'status: na' docs/site/pages/requirements.mdx"]
 ```
 
-Severity: minor. The document has no requirement, so none of its 62 items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, comments and the voice model load only after a click, owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
+Severity: minor. The document has no requirement, so none of its items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, the voice model and a standalone page's comments load only after a click (a post's comments load when the reader scrolls to them), owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
 
-## W-63 CI supply chain: pin workflow actions to commit SHAs and let dependabot update them
+## W-63 Pin workflow actions to commit SHAs and let dependabot update them
 
 ```yaml
 size: "S"
 priority: "medium"
 where: ".github/workflows"
-done_when: "every uses: line in .github/workflows and .github/actions names a 40-character commit SHA with the version in a comment; .github/dependabot.yml has a github-actions ecosystem; deploy.yml uses the same checkout major as the other workflows"
+done_when: "every uses: line in .github names a commit SHA with its version in a comment; dependabot.yml has a github-actions ecosystem; deploy.yml is on the same checkout major as the rest"
 verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", "rg -q 'package-ecosystem: github-actions' .github/dependabot.yml"]
 ```
 
