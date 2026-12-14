@@ -117,3 +117,15 @@ verify: ["! rg -q 'status: na' docs/site/pages/requirements.mdx"]
 ```
 
 Severity: minor. The document has no requirement, so none of its 62 items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, comments and the voice model load only after a click, owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
+
+## W-63 CI supply chain: pin workflow actions to commit SHAs and let dependabot update them
+
+```yaml
+size: "S"
+priority: "medium"
+where: ".github/workflows"
+done_when: "every uses: line in .github/workflows and .github/actions names a 40-character commit SHA with the version in a comment; .github/dependabot.yml has a github-actions ecosystem; deploy.yml uses the same checkout major as the other workflows"
+verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", "rg -q 'package-ecosystem: github-actions' .github/dependabot.yml"]
+```
+
+Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It covers no requirement yet: requirements wait on Q-1.
