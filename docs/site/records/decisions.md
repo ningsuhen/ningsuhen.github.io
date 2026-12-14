@@ -160,7 +160,7 @@ reopen_if: "the model and runtime are vendored or cached in CI"
 
 ### Script coverage: check:* and test:* against presubmit.yml
 
-W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 40 rows: 25 `check:*`, 15 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 42 rows: 25 `check:*`, 17 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
 
 | Script | Presubmit | Reason |
 | --- | --- | --- |
@@ -188,6 +188,7 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | check:sprite | not run | why not: redundant — `check:design-system` already checks sprite freshness |
 | check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate; see D-10 |
 | check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser; see D-11 |
+| check:a11y | not run | why not: local-only: an axe sweep of five page kinds that needs Chrome in the runner; see D-9 |
 | check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium); see D-9 |
 | test:tts | run (`unit tests` step) | — |
 | test:drafts | run (`unit tests` step) | — |
@@ -204,6 +205,8 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:leaks | run (`unit tests` step), chained in `test:leaks-embedded` | — |
 | test:orphans | run (`script syntax` step), chained in `check:syntax` | — |
 | test:thumbnails | run (`thumbnails` step), chained in `check:thumbnails` | — |
+| test:links | run (`unit tests` step), chained in `test:dates` (W-54) | — |
+| test:feed | run (`unit tests` step), chained in `test:dates` | — |
 
 ## D-12 pnpm audit: 7 moderate advisories stay in build-time transitive dependencies
 

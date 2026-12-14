@@ -67,3 +67,13 @@ category: "release"
 ```
 
 W-61 has the evidence. The values are low in sensitivity but break the no-leaks rule for PR text. GitHub keeps every earlier revision of a description readable until a repository admin deletes it, so the agent's edit alone does not remove them.
+
+## Q-8 Merge integration into master once its PR is open and green, to publish the fix for the 24 dead source links on the AI economy report (W-54)? Recommend: yes.
+
+```yaml
+recommendation: "Yes: the change is 24 link targets on one report, a link-check rule and its tests, plus this document. The live report keeps its dead links until then."
+options: ["Yes, merge when green", "No, hold it"]
+category: "production"
+```
+
+Integration is ahead of master by the fix (b2c0728) and the document commits that follow it. No PR is open: the last one, #309, merged on 2026-12-11, and the audit did not open one because master deploys the public site. The lead opens it; presubmit then runs on it for the first time.

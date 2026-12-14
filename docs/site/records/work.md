@@ -68,17 +68,17 @@ verify: ["rg -q 'sdlc-template:v3' docs/site/sdlc.yaml"]
 
 Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both. It covers no requirement yet: requirements wait on Q-1.
 
-## W-59 Apply Q-2: turn on branch protection for admins on master
+## W-59 Repo settings: protection for admins (Q-2), secret scanning with push protection
 
 ```yaml
 size: "S"
 priority: "high"
 where: "docs/site/records/risks.md"
-done_when: "gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled prints true, and K-1 names this item"
-verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true"]
+done_when: "gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled prints true; the secret-scanning alerts API no longer answers disabled; K-1 names this item"
+verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true", "gh api 'repos/ningsuhen/ningsuhen.github.io/secret-scanning/alerts?state=open' --jq length"]
 ```
 
-Severity: major. Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 the setting is still off (`enforce_admins: false`; required checks `check` and `gitleaks`). K-1 stays open until it is on: a red PR can still be merged with the admin override, as #288 and #289 were. The change is a repository setting, so an agent runs it only with the owner's click (Q-2 notes the last attempt was refused). It covers no requirement yet: requirements wait on Q-1.
+Severity: major. (1) Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 the setting is still off (`enforce_admins: false`; required checks `check` and `gitleaks`). K-1 stays open until it is on: a red PR can still be merged with the admin override, as #288 and #289 were. (2) GitHub secret scanning is disabled on this public repository (the alerts API answers "Secret scanning is disabled"), so the only secret guards are the local hooks and the CI gitleaks job. Both are repository settings: an agent runs them only with the owner's click (Q-2 notes the last attempt was refused). It covers no requirement yet: requirements wait on Q-1.
 
 ## W-60 Papercuts: Listen consent copy, PR-conflicts startup, merge wording, warnings
 
