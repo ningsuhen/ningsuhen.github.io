@@ -77,3 +77,13 @@ category: "production"
 ```
 
 Integration is ahead of master by the fix (b2c0728) and the document commits that follow it. No PR is open: the last one, #309, merged on 2026-12-11, and the audit did not open one because master deploys the public site. The lead opens it; presubmit then runs on it for the first time.
+
+## Q-9 Turn on Enforce HTTPS for the site, and secret scanning with push protection for the repository? Recommend: yes.
+
+```yaml
+recommendation: "Yes to both: two repository settings, both free on a public repository and both reversible. An agent makes the two API calls after your click (W-59)."
+options: ["Yes, both", "Only Enforce HTTPS", "Only secret scanning", "No"]
+category: "production"
+```
+
+Checked on 2026-12-14. The site answers plain HTTP with 200 and no redirect (the Pages setting `https_enforced` is false), so a reader who follows an http link gets the pages unencrypted, and the Listen player and the playgrounds, which need a secure context, do not work there. GitHub secret scanning is disabled on the repository, so the only secret guards are the local hooks and the CI gitleaks job.
