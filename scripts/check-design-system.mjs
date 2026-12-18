@@ -937,4 +937,4 @@ if (failures.length) {
 	console.error(`design-system check FAILED (${failures.length}):\n - ${failures.join("\n - ")}`);
 	process.exit(1);
 }
-console.log(`design-system check passed: ${pages.length} page(s), ${WIDTHS.length} widths x ${THEMES.length} themes + mobile; ${used.size} baselined finding(s).`);
+console.log(`design-system check passed: ${pages.length + shell.length} page(s) (${shell.length} shell, ${pages.length} self-contained), ${WIDTHS.length} widths x ${THEMES.length} themes + mobile; ${used.size} baselined finding(s).`);
