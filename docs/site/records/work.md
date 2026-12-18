@@ -100,19 +100,6 @@ repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count ab
 
 Severity: major (leak, low sensitivity, public since October). The no-leaks rule covers PR text, but nothing scans it. A sweep of all 307 PR titles and bodies on 2026-12-14 found five: #79 holds a local absolute path; #62, #73 and #85 quote a scan command whose pattern names a machine and a home-relative folder; #76 holds a home-relative path. Issue bodies, 69 issue comments, 5 review comments, the discussion and 4,853 lines of commit messages are clean. Editing a body leaves the old revision readable until the owner deletes it (Q-7).
 
-## W-62 Write the requirements the checks already enforce
-
-```yaml
-size: "M"
-priority: "medium"
-covers: ["R-1", "R-2", "R-3", "R-4", "R-5", "R-6", "R-7", "R-8", "R-9", "R-10", "R-11", "R-12", "R-13", "R-14"]
-where: "docs/site"
-done_when: "requirements.mdx is written; each rule CI enforces has an R- record naming its check; every open W- cites its R-; arta sdlc check prints no covers-no-requirement warning for open items"
-verify: ["! rg -q 'status: na' docs/site/pages/requirements.mdx"]
-```
-
-Severity: minor. The document has no requirement, so none of its items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, the voice model and a standalone page's comments load only after a click (a post's comments load when the reader scrolls to them), owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
-
 ## W-63 Pin workflow actions to commit SHAs and let dependabot update them
 
 ```yaml
