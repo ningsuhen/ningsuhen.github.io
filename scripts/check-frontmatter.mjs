@@ -1,7 +1,8 @@
 // check:frontmatter — every post's front matter must be complete and valid, with one clear, actionable
 // message per problem. Catches a raw post (e.g. one created by the in-place editor) that has an empty
 // title, no description, no tags, a missing/invalid category, a bad date, or — when published — no
-// thumbnail, before the heavier checks run. It never edits a post.
+// thumbnail, before the heavier checks run. It never edits a post. It also validates the card data
+// (src/data/*.json): a status typo or a dangling href there ships an unfinished page (W-72).
 //
 //   node scripts/check-frontmatter.mjs
 //
@@ -13,11 +14,12 @@
 //   - published:    a valid YYYY-MM-DD calendar date.
 //   - thumbnail:    present and conforming (800x800, < 60 KB) whenever draft is not true.
 //
-// Dependency-free for the front matter (node built-ins); sharp is used only for the thumbnail size check,
-// the same way check:thumbnails does.
+// Dependency-free for the front matter and the card data (node built-ins); sharp is used only for the
+// thumbnail size check, the same way check:thumbnails does.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { cardDataProblems, validDate } from "./lib/card-data.mjs";
 import { postSource } from "./lib/posts.mjs";
 
 const ROOT = path.resolve(".");
@@ -42,12 +44,7 @@ const listField = (fm, key) => {
 };
 
 // ---- per-post checks ----------------------------------------------------------------------------------
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function validDate(value) {
-	if (!DATE_RE.test(value)) return false;
-	const d = new Date(value + "T00:00:00Z");
-	return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
+// (validDate comes from lib/card-data.mjs, shared with the card data check below.)
 
 async function thumbnailProblems(label, slug, rel) {
 	const file = rel.startsWith("/") ? path.join(ROOT, "public", rel) : path.resolve(POSTS, slug, rel);
@@ -113,9 +110,13 @@ for (const { slug, file } of posts) {
 	if (problems.length) failures.push(`${label}:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
 }
 
-console.log(`check:frontmatter: ${posts.length} post(s) scanned`);
+// Card data (src/data/*.json): same one-problem-per-line reporting as posts.
+const cards = cardDataProblems(ROOT);
+failures.push(...cards.failures);
+
+console.log(`check:frontmatter: ${posts.length} post(s) and ${cards.count} card(s) scanned`);
 if (failures.length) {
-	console.error(`\ncheck:frontmatter: ${failures.length} post(s) need fixing:\n`);
+	console.error(`\ncheck:frontmatter: ${failures.length} problem(s) need fixing:\n`);
 	for (const f of failures) console.error(f + "\n");
 	process.exit(1);
 }
