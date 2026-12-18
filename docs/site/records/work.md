@@ -184,3 +184,25 @@ verify: ["! rg -q 'pnpm@9' README.md"]
 ```
 
 Severity: minor. (1) README says the repo pins pnpm 9.14.4; package.json pins 10.34.9. (2) The default footer has no link to `/license/` (only pages with the license block link it) and writes "All Rights Reserved" where the license block writes "All rights reserved". (3) Listen: the first sentence of a post is highlighted before Play is pressed, which reads as a text selection; after Cancel the line "Nothing downloaded. Press play to choose again." sits flush left with no padding, out of line with the Voice row. (4) Playground pages show the raw slug as eyebrow: "PLAYGROUND · LPM-PLAYGROUND", "PLAYGROUND · BREV-TREE-TRAVERSAL". (5) `new-playground.mjs` scaffolds `width: wide` for every page; the rule is wide only when needed, with a comment why. Its Next line points every caller at the dev server URL on the owner's port, which never serves a worktree. (6) LPM playground: the "WebGPU found" chip and adapter name sit in the middle of the intro paragraph. (7) `og:image` of every live standalone page and of the list pages is the draft fallback thumbnail, though each companion post has its own thumb. (8) Meta description of `/about/` is "About"; `/archive/` and home repeat the title. (9) LICENSE still gives `/ai-economy/` as the example path (now `/research/ai-economy/`), and `/license/` shows the third-party sentence twice. (10) The design-system guide's "Use it" snippet links `research.css`, the frozen alias, not `rd.css`; its h1 carries the dates at heading size and wraps mid-date. Not in W-60.
+
+## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
+
+```yaml
+size: "S"
+where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
+done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
+draft: true
+```
+
+Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
+
+## W-70 Chrome papercuts: 68 KB inline navbar, favicon.ico 404, console noise
+
+```yaml
+size: "M"
+where: "src/chrome/navbar.ts, src/integrations/standalone-header.ts, public/, src/components/Search.svelte, src/components/Navbar.astro, CLAUDE.md"
+done_when: "No standalone page inlines a data: font or more than 10 KB of navbar script; /favicon.ico answers 200; a page load logs nothing to the console; CLAUDE.md says where check:orphans runs"
+verify: ["test -f public/favicon.ico && ! rg -q 'data:font' src/chrome/navbar.ts && ! rg -q 'console.log' src/components/Search.svelte src/components/Navbar.astro"]
+```
+
+Severity: minor. 2026-12-18 pass, live site. (1) Each of the 12 standalone pages carries the injected navbar as a 68 KB inline script, 55 KB of it two base64 Roboto faces (`navbar.ts:7`): uncacheable, so every report visit downloads it again. Fuwari pages already ship the same faces as hashed files under `/_astro/`. (2) `/favicon.ico` answers 404 with the 63 KB not-found page. (3) Every page logs three Pagefind debug lines (`Search.svelte:127-152`, `Navbar.astro:107`). (4) CLAUDE.md says check:orphans is not in CI, but CI's check:syntax runs it and its test.
