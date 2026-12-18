@@ -46,19 +46,6 @@ repro: "pnpm check:leaks in the integration checkout ends with (no local denylis
 
 Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. The scan also skips `scripts/`, the rest of `src/`, `.github/`, `.githooks/` and the root config files, all public in the repo. Checked on 2026-12-14 with the list copied into a worktree: the build, every tracked file, PR text and commit messages are clean apart from W-61.
 
-## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-14"]
-where: "docs/site"
-done_when: "sdlc.yaml says sdlc-template:v3 on integration, arta sdlc check prints no template warning, and K-2, K-3 and K-4 each cite a W- or D-"
-verify: ["rg -q 'sdlc-template:v3' docs/site/sdlc.yaml"]
-```
-
-Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both.
-
 ## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
 
 ```yaml
@@ -82,6 +69,7 @@ needs: ["Q-7"]
 covers: ["R-1"]
 where: "scripts/check-public-leaks.mjs, scripts/merge-pr.sh, .github/workflows/presubmit.yml"
 done_when: "PRs 62, 73, 76, 79 and 85 pass the leak rules and their old revisions are deleted; a PR whose title or body fails the leak rules fails a CI step; a fixture test covers it"
+verify: ["pnpm -s test:leaks-embedded", "! gh pr view 79 --json body --jq .body | rg -q '/Users/'"]
 tags: ["bug"]
 repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count above 0"
 ```
@@ -110,6 +98,7 @@ needs: ["W-72"]
 covers: ["R-3"]
 where: "src/data/research.json, src/data/ideas.json, src/data/playground.json, src/components/EntryCards.astro, src/standalone/*/*/meta.json"
 done_when: "Card title, dates and summary come from the page's meta.json, or a CI check fails when they differ; card and page use the same word for the first date"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
 draft: true
 ```
 
@@ -123,6 +112,7 @@ priority: "medium"
 covers: ["R-9"]
 where: "src/components/Search.svelte, src/integrations/standalone-header.ts"
 done_when: "Query xqxqxq9 shows a No results line; standalone result titles carry no dates; the panel looks the same on standalone and Fuwari pages; a browser check covers the empty state"
+verify: ["pnpm -s check:navigation"]
 draft: true
 ```
 
@@ -136,6 +126,7 @@ priority: "medium"
 covers: ["R-9"]
 where: "src/components/ArchivePanel.svelte"
 done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
+verify: ["pnpm -s check:navigation"]
 draft: true
 ```
 
@@ -175,6 +166,7 @@ priority: "medium"
 covers: ["R-2"]
 where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
 done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
 draft: true
 ```
 
@@ -227,6 +219,7 @@ priority: "medium"
 covers: ["R-9"]
 where: "src/layouts/Layout.astro, src/utils/setting-utils.ts"
 done_when: "With storage access throwing, the banner offset is set at first paint, the hue picker mounts, and a non-numeric stored hue falls back to the default"
+verify: ["pnpm -s check:navigation"]
 draft: true
 ```
 

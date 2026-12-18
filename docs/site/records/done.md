@@ -549,6 +549,19 @@ repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12
 
 Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
 
+## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-14"]
+where: "docs/site"
+done_when: "sdlc.yaml says sdlc-template:v3 on integration, arta sdlc check prints no template warning, and K-2, K-3 and K-4 each cite a W- or D-"
+verify: ["rg -q 'sdlc-template:v[3-9]' docs/site/sdlc.yaml"]
+```
+
+Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both.
+
 ## W-60 Papercuts: Listen consent copy, PR-conflicts startup, merge wording, warnings
 
 ```yaml

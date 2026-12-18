@@ -11,3 +11,4 @@
 {"item":"W-5","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
 {"item":"W-6","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
 {"item":"W-9","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-58","verify":"landed ff6a4b5: template v3 on integration; K-2 cites W-8, K-3 W-2, K-4 D-6; v5 follows · commit f4195fc · verify: `rg -q 'sdlc-template:v3' docs/site/sdlc.yaml` exit 0 locally","commit":"f4195fc","at":"2026-12-18T23:39:07Z"}
