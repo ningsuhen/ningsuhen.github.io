@@ -189,7 +189,6 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate; see D-10 |
 | check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser; see D-11 |
 | check:a11y | not run | why not: local-only: an axe sweep of five page kinds that needs Chrome in the runner; see D-9 |
-| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium); see D-9 |
 | test:tts | run (`unit tests` step) | — |
 | test:drafts | run (`unit tests` step) | — |
 | test:markers | run (`unit tests` step) | — |
