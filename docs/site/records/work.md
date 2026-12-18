@@ -16,21 +16,6 @@ repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/price
 
 The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor.
 
-## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
-
-```yaml
-size: "M"
-priority: "high"
-covers: ["R-8"]
-where: "scripts/check-external-links.mjs, scripts/check-external-links.test.mjs, scripts/update-link-issue.mjs"
-done_when: "The sweep probes each distinct full URL (query kept), confirms a broken or unreachable result with one GET retry, reports a final non-2xx, and fixture tests cover each rule"
-verify: ["pnpm -s test:links"]
-tags: ["bug"]
-repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12-14 run 1 reported a 404 and run 2 a timeout, on two links that answer 200 to curl"
-```
-
-Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
-
 ## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
 
 ```yaml
@@ -245,19 +230,6 @@ verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name=
 ```
 
 Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
-
-## W-72 Card data has no schema check: a status typo ships a Draft page
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-2"]
-where: "src/data, scripts/lib/draft-pages.mjs, scripts/check-frontmatter.mjs"
-done_when: "A CI check fails an entry with a status outside Live, Coming soon, Draft, a date that is not a real YYYY-MM-DD, or an href or post that is not an existing page; fixtures cover each"
-draft: true
-```
-
-Severity: major (an unfinished page can go public). 2026-12-18 end-to-end pass. `draftHrefs()` treats only `status` equal to "draft" (any case) as a draft, and nothing validates `src/data/*.json`. Editing the lpm-research entry to `status: "Drafted"`, `started: "2026-13-45"` and an href with no trailing slash drops `/research/lpm-research/` from the draft list, and check:frontmatter, check:export, test:drafts and check:syntax all still pass. The Pages CMS select limits status, but hand and agent edits do not go through it. W-64 covers cards drifting from meta.json, not this.
 
 ## W-73 Feed renders .md posts via markdown-it; math ships as mangled raw TeX
 
