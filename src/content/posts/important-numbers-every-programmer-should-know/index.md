@@ -77,6 +77,8 @@ $$
 
 ## Time Units in seconds
 
+<!-- owner:confirm The month and year values are wrong: 18,144,000 s is 30 weeks, not a month; 217,728,000 s is twelve of those. Should I change them to 2,592,000 s (30 days) and 31,536,000 s (365 days)? -->
+
 $$
 \begin{aligned}
 1 & ns&      &=           10^{-9}\\
