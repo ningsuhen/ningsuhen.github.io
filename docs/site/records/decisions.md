@@ -271,3 +271,17 @@ reopen_if: "a dedicated square section image is designed, or the owner picks a d
 ```
 
 W-68 finding 7. Every live standalone page showed the draft-only default thumbnail as og:image even though its companion post carries its own square thumb. StandaloneShell now resolves the companion post (the data JSON's `post` field) and passes its built thumbnail URL through applyChrome to the social cards; pages without a companion post (lpm-playground) and the legacy injection path keep the default. The list pages have no single companion post, so they keep the square default — a crop of the site banner — as the site-level social image.
+
+
+## D-16 W-70: navbar inline script accepted at 13.3 KB; fonts cached, CSS inline to avoid a flash
+
+```yaml
+date: "2026-12-19"
+instead_of: "externalising the navbar CSS to bring the inline script under the item's 10 KB target"
+options:
+  - name: "Externalise the navbar CSS as a cached file"
+    rejected_because: "shadow-DOM CSS cannot load synchronously, so the bar would flash unstyled at first paint; the lead accepted 13.3 KB (down from 68 KB) instead"
+reopen_if: "the navbar drops shadow DOM, or the lead accepts a first-load flash for the smaller script"
+```
+
+W-70. Serving the two Roboto faces as cached /fonts/*.woff2 files instead of base64 data: URIs cut the inline navbar script from 68 KB to 13.3 KB; the remainder is the navbar's own CSS and JS, kept inline so the shadow-DOM bar renders without a flash. The done_when asked for 10 KB or less; the lead accepted 13.3 KB on 2026-12-19 and left the 3 KB gap as a follow-up rather than take a flash regression.
