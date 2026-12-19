@@ -59,20 +59,6 @@ draft: true
 
 Severity: major (a reader cannot tell a miss from a hit). Navbar search, fresh build, Chrome at 1280 px. (1) Typing `xqxqxq9` lists four pages matched on the lone letter x; `zzzqqq` lists one matched on "Z.,". There is no empty state; the in-document search on reports does say "Nothing matches." (2) Standalone results are titled with the whole document title, for example "AI Boom Trajectories · created 2026-10-17 · updated 2026-11-21". (3) Escape closes the panel but leaves the old query in the field. (4) On standalone pages the same search shows a differently styled panel: smaller type, no padding, and the page shows through under the last result. (5) Result chevrons differ in size from row to row. W-51 (done) covered Escape and focus only.
 
-## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-9"]
-where: "src/components/ArchivePanel.svelte"
-done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
-verify: ["pnpm -s check:navigation"]
-draft: true
-```
-
-Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
-
 ## W-67 Important numbers post: month and year in seconds are wrong
 
 ```yaml
@@ -124,19 +110,6 @@ verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name=
 ```
 
 Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
-
-## W-73 Feed renders .md posts via markdown-it; math ships as mangled raw TeX
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-8"]
-where: "src/pages/rss.xml.ts"
-done_when: "Markdown posts use the same Astro render as MDX; dist/rss.xml carries no raw $$ and TeX row breaks survive"
-verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
-```
-
-feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
 
 ## W-74 Blocked localStorage breaks banner offset and hue picker
 

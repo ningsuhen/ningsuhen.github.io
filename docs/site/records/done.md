@@ -646,6 +646,20 @@ verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", 
 
 Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
 
+## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-9"]
+where: "src/components/ArchivePanel.svelte"
+done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
+verify: ["pnpm -s check:navigation"]
+draft: true
+```
+
+Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
+
 ## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
 
 ```yaml
@@ -672,6 +686,19 @@ draft: true
 ```
 
 Severity: major (an unfinished page can go public). 2026-12-18 end-to-end pass. `draftHrefs()` treats only `status` equal to "draft" (any case) as a draft, and nothing validates `src/data/*.json`. Editing the lpm-research entry to `status: "Drafted"`, `started: "2026-13-45"` and an href with no trailing slash drops `/research/lpm-research/` from the draft list, and check:frontmatter, check:export, test:drafts and check:syntax all still pass. The Pages CMS select limits status, but hand and agent edits do not go through it. W-64 covers cards drifting from meta.json, not this.
+
+## W-73 Feed renders .md posts via markdown-it; math ships as mangled raw TeX
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-8"]
+where: "src/pages/rss.xml.ts"
+done_when: "Markdown posts use the same Astro render as MDX; dist/rss.xml carries no raw $$ and TeX row breaks survive"
+verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
+```
+
+feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
 
 ## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
 
