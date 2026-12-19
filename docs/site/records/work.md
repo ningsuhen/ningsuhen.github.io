@@ -82,17 +82,3 @@ verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name=
 ```
 
 Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
-
-## W-74 Blocked localStorage breaks banner offset and hue picker
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-9"]
-where: "src/layouts/Layout.astro, src/utils/setting-utils.ts"
-done_when: "With storage access throwing, the banner offset is set at first paint, the hue picker mounts, and a non-numeric stored hue falls back to the default"
-verify: ["pnpm -s check:navigation"]
-draft: true
-```
-
-Found in code review (browser repro pending; load shed). Theme, navbar, license, doc.js and listen-player wrap storage in try/catch; these two do not. `Layout.astro:139` inline script calls `localStorage.getItem('hue')` first, so a SecurityError (site data blocked) aborts it before `--banner-height-extend` is set: the banner keeps no offset until a resize. `DisplaySettings.svelte` runs `getHue()` at init, so the picker island throws and never mounts. `getHue` also returns NaN for a garbage stored value. Repro: an init script making `localStorage` throw, then load `/`.
