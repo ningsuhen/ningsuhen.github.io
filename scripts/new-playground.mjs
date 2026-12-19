@@ -11,12 +11,18 @@ import path from "node:path";
 import { POST_SOURCES } from "./lib/posts.mjs";
 
 const args = process.argv.slice(2);
+const USAGE = 'Usage: pnpm new-playground [--research | --idea [--page]] <slug> "<Title>" ["<summary>"]   (slug: lowercase letters, digits, hyphens)';
+const unknown = args.filter((a) => a.startsWith("-") && !["--research", "--idea", "--page"].includes(a));
+if (unknown.length) {
+	console.error(`Unknown option ${unknown.join(", ")}. ${USAGE}`);
+	process.exit(1);
+}
 const idea = args.includes("--idea");
 const research = args.includes("--research");
 const page = args.includes("--page");
-const [slug, title, summary = "TODO: one sentence on what this is about."] = args.filter((a) => !a.startsWith("--"));
+const [slug, title, summary = "TODO: one sentence on what this is about."] = args.filter((a) => !a.startsWith("-"));
 if (!slug || !title || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || (page && !idea) || (idea && research)) {
-	console.error('Usage: pnpm new-playground [--research | --idea [--page]] <slug> "<Title>" ["<summary>"]   (slug: lowercase letters, digits, hyphens)');
+	console.error(USAGE);
 	process.exit(1);
 }
 const kind = idea ? "Idea" : research ? "Research" : "Playground"; // tag, category and eyebrow

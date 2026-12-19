@@ -5,7 +5,8 @@
 // the fragment supplies content only. This validator is the gate that keeps a fragment conformant
 // before it is rendered: it checks the meta schema, the forbidden markup in body.html, the page.css
 // prefix and budget, the tab ids, that every Lucide icon exists, that links/assets resolve, that the
-// slug does not collide with the old public/ injection path, and that nothing leaks.
+// slug does not collide with the old public/ injection path, that nothing leaks, and that a fragment that
+// ships (its card is not a Draft) holds no scaffold TODO text (W-69).
 //
 // It is dependency-free (node built-ins only) and self-contained, so it can be copied into a
 // generator repo's CI to validate an export before it is copied in. The meta schema mirrors
@@ -536,12 +537,51 @@ function selfTest() {
 			"raw colour",
 		),
 		bad(
+			(b) => validateScaffold({ summary: "s" }, b),
+			"<p>TODO: the page content</p>",
+			"scaffold TODO text",
+		),
+		good(
+			(b) => validateScaffold({ summary: "s" }, b),
+			'<p>A <span class="todo-list">list</span></p>',
+			"TODO only as a whole word in text, not in markup",
+		),
+		bad(
 			(j) => validateJs(j),
 			"export default () => { history.pushState({}, '', '/x'); };",
 			"history call",
 		),
 	];
 	return checks.filter(Boolean);
+}
+
+// ---- scaffold text (W-69) -----------------------------------------------------------------
+// The scaffolds write "TODO: ..." into meta.summary and body.html. A fragment ships unless its card in
+// src/data/<section>.json is a Draft; with no data files (a generator repo's CI) every fragment counts as shipping.
+const SCAFFOLD_RE = /\bTODO\b/;
+const SECTION = { research: "research", playground: "playground", idea: "ideas" };
+
+function draftHrefs() {
+	const drafts = new Set();
+	for (const section of Object.values(SECTION)) {
+		const file = path.join(ROOT, "src/data", `${section}.json`);
+		if (!existsSync(file)) continue;
+		try {
+			for (const item of JSON.parse(readFileSync(file, "utf8")).items ?? [])
+				if (item?.status === "Draft" && item.href) drafts.add(item.href);
+		} catch {
+			// check:frontmatter reports a malformed data file.
+		}
+	}
+	return drafts;
+}
+
+function validateScaffold(meta, body) {
+	const where = ["title", "summary"].filter((k) => typeof meta[k] === "string" && SCAFFOLD_RE.test(meta[k]));
+	if (SCAFFOLD_RE.test(body.replace(/<[^>]*>/g, " "))) where.push("body.html");
+	return where.length
+		? [`scaffold TODO text in ${where.join(", ")}: write it before the page goes Live (or keep its card a Draft)`]
+		: [];
 }
 
 // ---- main ----------------------------------------------------------------------------------
@@ -564,6 +604,7 @@ async function main() {
 		);
 		return;
 	}
+	const drafts = draftHrefs();
 	const results = [];
 	for (const frag of frags) {
 		const rel = path.relative(ROOT, frag);
@@ -592,6 +633,7 @@ async function main() {
 		problems.push(...validateLinks(body, kind, slug));
 		problems.push(...publicCollision(kind, slug));
 		problems.push(...(await validateLeaks(frag)));
+		if (!drafts.has(`/${SECTION[kind] ?? kind}/${slug}/`)) problems.push(...validateScaffold(meta, body));
 		results.push({ rel, problems });
 	}
 	const notes = results.flatMap((r) =>

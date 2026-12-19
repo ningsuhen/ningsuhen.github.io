@@ -13,13 +13,15 @@
 //   - category:     present and one of the CMS category list in .pages.yml.
 //   - published:    a valid YYYY-MM-DD calendar date.
 //   - thumbnail:    present and conforming (800x800, < 60 KB) whenever draft is not true.
+//   - scaffold:     no TODO text left by the scaffolds (title, description, tags, body outside code fences)
+//                   whenever draft is not true (W-69).
 //
 // Dependency-free for the front matter and the card data (node built-ins); sharp is used only for the
 // thumbnail size check, the same way check:thumbnails does.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { cardDataProblems, validDate } from "./lib/card-data.mjs";
+import { cardDataProblems, SCAFFOLD_RE, validDate } from "./lib/card-data.mjs";
 import { postSource } from "./lib/posts.mjs";
 
 const ROOT = path.resolve(".");
@@ -42,6 +44,20 @@ const listField = (fm, key) => {
 		.map((s) => s.trim().replace(/^["']|["']$/g, ""))
 		.filter(Boolean);
 };
+
+// Body lines (1-based, in the whole file) that still hold scaffold TODO text. Fenced code is skipped: a code
+// sample may quote a TODO comment on purpose.
+function scaffoldLines(file) {
+	const lines = readFileSync(file, "utf8").split("\n");
+	const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+	const hits = [];
+	let fence = false;
+	for (let i = end + 1; i < lines.length; i++) {
+		if (/^\s*(```|~~~)/.test(lines[i])) fence = !fence;
+		else if (!fence && SCAFFOLD_RE.test(lines[i])) hits.push(i + 1);
+	}
+	return hits;
+}
 
 // ---- per-post checks ----------------------------------------------------------------------------------
 // (validDate comes from lib/card-data.mjs, shared with the card data check below.)
@@ -105,6 +121,12 @@ for (const { slug, file } of posts) {
 		const thumb = field(fm, "thumbnail");
 		if (!thumb) problems.push("published post has no `thumbnail` (add a square 800x800 thumb.webp)");
 		else problems.push(...(await thumbnailProblems(label, slug, thumb)));
+		const fields = ["title", "description"].filter((k) => SCAFFOLD_RE.test(field(fm, k)));
+		if (listField(fm, "tags").some((t) => SCAFFOLD_RE.test(t))) fields.push("tags");
+		if (fields.length)
+			problems.push(`published post still holds the scaffold's TODO text in ${fields.map((k) => `\`${k}\``).join(", ")}`);
+		const lines = scaffoldLines(file);
+		if (lines.length) problems.push(`published post body still holds the scaffold's TODO text (line ${lines.join(", ")})`);
 	}
 
 	if (problems.length) failures.push(`${label}:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
