@@ -3,7 +3,8 @@
   <p><span class="rd-chip rd-chip--good"><svg class="rd-icon" aria-hidden="true"><use href="#i-shield-check"/></svg>Runs in this tab, on your GPU</span> <span class="rd-chip rd-chip--warn"><svg class="rd-icon" aria-hidden="true"><use href="#i-flask-conical"/></svg>Fictional example data</span></p>
   <section class="rd-tabsec" id="model-load">
     <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-cpu"></use></svg></span><h2>Load the model once, use it in every tab</h2></header>
-    <p>Qwen3-0.6B (Apache-2.0), 1.5 GB. Nothing downloads until you press the button. Your browser then keeps a copy, so the next visit does not download it again. <span id="lp-gpu-status"><span class="rd-chip rd-chip--neutral">checking...</span></span> <span id="lp-adapter" class="lp-muted"></span></p>
+    <p>Qwen3-0.6B (Apache-2.0), 1.5 GB. Nothing downloads until you press the button. Your browser then keeps a copy, so the next visit does not download it again.</p>
+    <p><span id="lp-gpu-status"><span class="rd-chip rd-chip--neutral">checking...</span></span> <span id="lp-adapter" class="lp-muted"></span></p>
     <div class="lp-actions">
       <button type="button" class="rd-btn rd-btn--primary" id="lp-load-go" disabled=""><svg class="rd-icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="lp-btn-text">Download and load model</span></button>
       <button type="button" class="rd-btn" id="lp-load-file-btn" disabled=""><svg class="rd-icon" aria-hidden="true"><use href="#i-hard-drive"></use></svg>Use a file I already have</button><input type="file" id="lp-load-file" accept=".lpm1,application/octet-stream" hidden="" aria-hidden="true" tabindex="-1">

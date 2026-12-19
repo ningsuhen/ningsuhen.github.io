@@ -1,14 +1,12 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { navBarConfig, siteConfig } from "../config";
 import { LinkPreset } from "../types/config";
 import { esc } from "./util";
 
-// Same Roboto Bold the main site ships, inlined so link widths (and so positions) match exactly.
-const ROBOTO_700 = readFileSync(path.resolve("node_modules/@fontsource/roboto/files/roboto-latin-700-normal.woff2")).toString("base64");
-const ROBOTO_400 = readFileSync(path.resolve("node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff2")).toString("base64");
-const face = (w: number, b64: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
-const FONT_FACE = face(700, ROBOTO_700) + face(400, ROBOTO_400);
+// The same Roboto the main site ships, served as cached files (public/fonts/) instead of inlined as base64:
+// an inline data: face re-downloads on every page, a file is fetched once and cached site-wide. font-display
+// matches the main site's fontsource faces (swap), so link widths settle to the same metrics.
+const face = (w: number, file: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:swap;src:url(/fonts/${file}) format("woff2")}`;
+const FONT_FACE = face(700, "roboto-latin-700-normal.woff2") + face(400, "roboto-latin-400-normal.woff2");
 
 export const MARKER = "data-site-navbar";
 
@@ -59,14 +57,15 @@ svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-wi
 @media(min-width:1024px){.search{display:flex}}
 .sp,.panel,.menu-panel{position:absolute;z-index:1;box-sizing:border-box;top:5.25em;right:1em;border-radius:.25em;background:var(--float);transition:opacity .15s ease,transform .15s ease,visibility .15s}
 .closed{opacity:0;transform:translateY(-.25em);visibility:hidden;pointer-events:none}
-.sp{top:5em;left:1em;right:1em;max-height:70vh;overflow:auto;padding:.5em}
+.sp{top:5em;left:1em;right:1em;max-height:70vh;overflow:auto;padding:.5em;box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1)}
 @media(min-width:768px){.sp{left:auto;width:30em}}
+:host([data-theme=dark]) .sp{box-shadow:none}
 .q2{display:block;box-sizing:border-box;width:100%;height:2.75em;padding:0 .75em;border:0;outline:0;border-radius:.25em;background:var(--field);color:var(--link);font-family:inherit;font-size:.875em}
 .res:not(:empty){margin-top:.5em}
 @media(min-width:1024px){.q2{display:none}}
-.res a{display:block;padding:.625em .75em;border-radius:.25em;font-weight:400;font-size:.875em;line-height:1.4}
+.res a{display:block;padding:.625em .75em;border-radius:.25em;font-weight:400;font-size:.9375em;line-height:1.4}
 .res a:hover{background:var(--hover)}
-.res b{display:block;color:var(--ink);font-size:.9375em}
+.res b{display:block;color:var(--ink);font-size:1.0625em}
 .res .kind{display:inline-block;margin-bottom:.25em;font-size:.625em;font-weight:700;letter-spacing:.02em;padding:.125em .5em;border-radius:999px;background:var(--field-hover);color:var(--muted)}
 .res mark{background:transparent;color:var(--ink);font-weight:700}
 .res p{margin:0;padding:.5em .75em;color:var(--muted);font-size:.875em}
@@ -164,13 +163,16 @@ export function buildScript(base: string): string {
 		`pl.addEventListener("click",function(){if(isOpen(pn))shut();else open(pn)});` +
 		`mn.addEventListener("click",function(){if(isOpen(mp))shut();else{open(mp);mp.querySelector("a").focus()}});` +
 		`mp.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("a"))shut()});` +
-		`addEventListener("keydown",function(e){if(e.key==="Escape"&&panels.some(isOpen)){var back=isOpen(mp)?mn:isOpen(pn)?pl:sb;var inside=!!root.activeElement;shut();if(inside)back.focus()}});` +
+		`addEventListener("keydown",function(e){if(e.key==="Escape"&&panels.some(isOpen)){var back=isOpen(mp)?mn:isOpen(pn)?pl:sb;var inside=!!root.activeElement;var wasSearch=isOpen(sp);shut();if(wasSearch){qs.forEach(function(i){i.value=""});res.innerHTML=""}if(inside)back.focus()}});` +
 		`document.addEventListener("click",function(e){if(e.composedPath().indexOf(host)<0)shut()});` +
 		`function E(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}` +
 		`function kind(u){var p=u||"";if(p.indexOf("/research/")===0)return"Report";if(p.indexOf("/playground/")===0)return"Live demo";if(p.indexOf("/ideas/")===0)return"Idea";return""}` +
+		`function cleanTitle(t){return String(t==null?"":t).replace(/\\s*·\\s*created\\s+\\d{4}-\\d{2}-\\d{2}[\\s\\S]*$/,"").trim()}` +
+		`function stripTags(s){return String(s==null?"":s).replace(/<[^>]*>/g,"")}` +
+		`function andMatch(d,q){var ts=q.toLowerCase().split(/\\s+/).filter(Boolean);if(!ts.length)return d;return d.filter(function(x){var hay=(String((x.meta&&x.meta.title)||"")+" "+stripTags(x.excerpt)).toLowerCase();return ts.every(function(t){return hay.indexOf(t)>=0})})}` +
 		`function run(q){clearTimeout(tm);tm=setTimeout(async function(){if(!q.trim()){sp.classList.add("closed");syncAria();return}open(sp);res.innerHTML="<p>Searching…</p>";` +
-		`try{pf=pf||await import(${JSON.stringify(pfUrl)});var r=await pf.search(q),d=await Promise.all(r.results.slice(0,6).map(function(x){return x.data()}));` +
-		`res.innerHTML=d.length?"":"<p>No results</p>";d.forEach(function(x){var a=document.createElement("a");a.href=x.url;var k=kind(x.url);a.innerHTML=(k?'<span class="kind">'+E(k)+'</span>':"")+"<b>"+E((x.meta&&x.meta.title)||x.url)+"</b>"+x.excerpt;res.appendChild(a)})}` +
+		`try{pf=pf||await import(${JSON.stringify(pfUrl)});var r=await pf.search(q),all=await Promise.all(r.results.map(function(x){return x.data()})),d=andMatch(all,q).slice(0,6);` +
+		`res.innerHTML=d.length?"":"<p>No results</p>";d.forEach(function(x){var a=document.createElement("a");a.href=x.url;var k=kind(x.url);a.innerHTML=(k?'<span class="kind">'+E(k)+'</span>':"")+"<b>"+E(cleanTitle((x.meta&&x.meta.title)||x.url))+"</b>"+x.excerpt;res.appendChild(a)})}` +
 		`catch(e){res.innerHTML="<p>Search is only available on the built site.</p>"}},150)}` +
 		`qs.forEach(function(i){i.addEventListener("input",function(){qs.forEach(function(o){if(o!==i)o.value=i.value});run(i.value)});i.addEventListener("focus",function(){if(i.value)run(i.value)})});` +
 		// Mount on <html>, before <body>: the page's own body margin/padding/max-width can then never offset the bar.

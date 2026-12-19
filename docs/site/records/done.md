@@ -646,6 +646,35 @@ verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", 
 
 Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
 
+## W-64 Research and Ideas cards disagree with the pages they open
+
+```yaml
+size: "M"
+priority: "medium"
+needs: ["W-72"]
+covers: ["R-3"]
+where: "src/data/research.json, src/data/ideas.json, src/data/playground.json, src/components/EntryCards.astro, src/standalone/*/*/meta.json"
+done_when: "Card title, dates and summary come from the page's meta.json, or a CI check fails when they differ; card and page use the same word for the first date"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
+draft: true
+```
+
+Severity: major (wrong facts on a listing page). Found in the 2026-12-18 end-to-end pass on a fresh build of integration. The card lists copy each page's facts by hand and have drifted: Brev Tree Benchmark card says updated 2026-10-24, its page 2026-11-14; AI Boom Trajectories card 2026-10-24, page 2026-11-21; the decentralized-office idea card is titled "Office tools where the cloud cannot read your files" and started 2026-10-25, its page "Decentralized email and office tools, instead of Google Workspace", created 2026-10-24. The spark-x2-6-4b card and page say "We ran ... collapses to 12%" where the post says "I ran ... drops to 12%". Fix at the source: one copy of the facts (meta.json), not a per-card patch. Repro: compare each entry of `src/data/*.json` with `src/standalone/<kind>/<slug>/meta.json`.
+
+## W-65 Site search: no empty state, junk matches, date-stuffed titles
+
+```yaml
+size: "M"
+priority: "medium"
+covers: ["R-9"]
+where: "src/components/Search.svelte, src/integrations/standalone-header.ts"
+done_when: "Query xqxqxq9 shows a No results line; standalone result titles carry no dates; the panel looks the same on standalone and Fuwari pages; a browser check covers the empty state"
+verify: ["pnpm -s check:navigation"]
+draft: true
+```
+
+Severity: major (a reader cannot tell a miss from a hit). Navbar search, fresh build, Chrome at 1280 px. (1) Typing `xqxqxq9` lists four pages matched on the lone letter x; `zzzqqq` lists one matched on "Z.,". There is no empty state; the in-document search on reports does say "Nothing matches." (2) Standalone results are titled with the whole document title, for example "AI Boom Trajectories · created 2026-10-17 · updated 2026-11-21". (3) Escape closes the panel but leaves the old query in the field. (4) On standalone pages the same search shows a differently styled panel: smaller type, no padding, and the page shows through under the last result. (5) Result chevrons differ in size from row to row. W-51 (done) covered Escape and focus only.
+
 ## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
 
 ```yaml
@@ -660,6 +689,19 @@ draft: true
 
 Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
 
+## W-68 UI and docs papercuts from the 12-18 end-to-end pass
+
+```yaml
+size: "M"
+priority: "medium"
+covers: ["R-9"]
+where: "README.md, src/components/Footer.astro, src/scripts/tts/listen-player.ts, scripts/new-playground.mjs, src/standalone/playground, src/layouts/StandaloneShell.astro, LICENSE, public/design-system"
+done_when: "Each of the ten findings in the body is fixed or has a decision record saying why not; README names the pnpm version package.json pins"
+verify: ["! rg -q 'pnpm@9' README.md"]
+```
+
+Severity: minor. (1) README says the repo pins pnpm 9.14.4; package.json pins 10.34.9. (2) The default footer has no link to `/license/` (only pages with the license block link it) and writes "All Rights Reserved" where the license block writes "All rights reserved". (3) Listen: the first sentence of a post is highlighted before Play is pressed, which reads as a text selection; after Cancel the line "Nothing downloaded. Press play to choose again." sits flush left with no padding, out of line with the Voice row. (4) Playground pages show the raw slug as eyebrow: "PLAYGROUND · LPM-PLAYGROUND", "PLAYGROUND · BREV-TREE-TRAVERSAL". (5) `new-playground.mjs` scaffolds `width: wide` for every page; the rule is wide only when needed, with a comment why. Its Next line points every caller at the dev server URL on the owner's port, which never serves a worktree. (6) LPM playground: the "WebGPU found" chip and adapter name sit in the middle of the intro paragraph. (7) `og:image` of every live standalone page and of the list pages is the draft fallback thumbnail, though each companion post has its own thumb. (8) Meta description of `/about/` is "About"; `/archive/` and home repeat the title. (9) LICENSE still gives `/ai-economy/` as the example path (now `/research/ai-economy/`), and `/license/` shows the third-party sentence twice. (10) The design-system guide's "Use it" snippet links `research.css`, the frozen alias, not `rd.css`; its h1 carries the dates at heading size and wraps mid-date. Not in W-60.
+
 ## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
 
 ```yaml
@@ -673,6 +715,32 @@ draft: true
 ```
 
 Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
+
+## W-70 Chrome papercuts: 68 KB inline navbar, favicon.ico 404, console noise
+
+```yaml
+size: "M"
+priority: "medium"
+covers: ["R-9"]
+where: "src/chrome/navbar.ts, src/integrations/standalone-header.ts, public/, src/components/Search.svelte, src/components/Navbar.astro, CLAUDE.md"
+done_when: "No standalone page inlines a data: font or more than 10 KB of navbar script; /favicon.ico answers 200; a page load logs nothing to the console; CLAUDE.md says where check:orphans runs"
+verify: ["test -f public/favicon.ico && ! rg -q 'data:font' src/chrome/navbar.ts && ! rg -q 'console.log' src/components/Search.svelte src/components/Navbar.astro"]
+```
+
+Severity: minor. 2026-12-18 pass, live site. (1) Each of the 12 standalone pages carries the injected navbar as a 68 KB inline script, 55 KB of it two base64 Roboto faces (`navbar.ts:7`): uncacheable, so every report visit downloads it again. Fuwari pages already ship the same faces as hashed files under `/_astro/`. (2) `/favicon.ico` answers 404 with the 63 KB not-found page. (3) Every page logs three Pagefind debug lines (`Search.svelte:127-152`, `Navbar.astro:107`). (4) CLAUDE.md says check:orphans is not in CI, but CI's check:syntax runs it and its test.
+
+## W-71 pnpm audit: two new semver ReDoS advisories, patched within range
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: "package.json, pnpm-lock.yaml, docs/site/records/decisions.md"
+done_when: "pnpm audit lists no semver advisory; pnpm build passes; D-12's count matches what pnpm audit still reports"
+verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name==\"semver\")] | length')\" = 0"]
+```
+
+Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
 
 ## W-72 Card data has no schema check: a status typo ships a Draft page
 
@@ -699,6 +767,20 @@ verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
 ```
 
 feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
+
+## W-74 Blocked localStorage breaks banner offset and hue picker
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-9"]
+where: "src/layouts/Layout.astro, src/utils/setting-utils.ts"
+done_when: "With storage access throwing, the banner offset is set at first paint, the hue picker mounts, and a non-numeric stored hue falls back to the default"
+verify: ["pnpm -s check:navigation"]
+draft: true
+```
+
+Found in code review (browser repro pending; load shed). Theme, navbar, license, doc.js and listen-player wrap storage in try/catch; these two do not. `Layout.astro:139` inline script calls `localStorage.getItem('hue')` first, so a SecurityError (site data blocked) aborts it before `--banner-height-extend` is set: the banner keeps no offset until a resize. `DisplaySettings.svelte` runs `getHue()` at init, so the picker island throws and never mounts. `getHue` also returns NaN for a garbage stored value. Repro: an init script making `localStorage` throw, then load `/`.
 
 ## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
 

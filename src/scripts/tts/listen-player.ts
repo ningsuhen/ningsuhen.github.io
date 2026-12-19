@@ -816,18 +816,28 @@ class ListenPlayer extends HTMLElement {
 		this.index = i;
 		const sentence = this.sentences[i];
 		if (!sentence) return;
+		// The highlight marks the sentence being read, so it only shows while the player runs or is paused.
+		// Before Play (and after Stop or finish) the post stays plain: a highlighted first sentence reads
+		// as a text selection the reader never made.
+		const mark = this.state !== "idle";
 		if (CAN_HIGHLIGHT) {
-			if (sentence.range)
+			if (mark && sentence.range)
 				CSS.highlights.set(HIGHLIGHT, new Highlight(sentence.range));
 			else CSS.highlights.delete(HIGHLIGHT);
 		}
-		if (this.activeBlock !== sentence.block) {
+		if (!mark) {
 			this.activeBlock?.removeAttribute("data-listen-current");
 			this.activeBlock?.classList.remove("listen-active");
-			this.activeBlock = sentence.block;
+			this.activeBlock = null;
+		} else {
+			if (this.activeBlock !== sentence.block) {
+				this.activeBlock?.removeAttribute("data-listen-current");
+				this.activeBlock?.classList.remove("listen-active");
+				this.activeBlock = sentence.block;
+			}
+			sentence.block.setAttribute("data-listen-current", sentence.id);
+			if (!CAN_HIGHLIGHT) sentence.block.classList.add("listen-active");
 		}
-		sentence.block.setAttribute("data-listen-current", sentence.id);
-		if (!CAN_HIGHLIGHT) sentence.block.classList.add("listen-active");
 		const progress = this.need<HTMLInputElement>("[data-progress]");
 		progress.max = String(this.sentences.length - 1);
 		progress.value = String(i);

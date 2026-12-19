@@ -24,6 +24,24 @@ const kindOf = (u: string): string | null => {
 	return null;
 };
 
+// Pagefind matches loosely, so a junk query ("xqxqxq9") can list pages that share only a lone letter.
+// Keep a result only when every typed token appears in its title or excerpt, so a miss reads as a
+// miss. The excerpt is HTML (matched terms wrapped in <mark>); match on its text.
+const stripTags = (s: string): string => s.replace(/<[^>]*>/g, "");
+const andFilter = (items: SearchResult[], keyword: string): SearchResult[] => {
+	const tokens = keyword.toLowerCase().split(/\s+/).filter(Boolean);
+	if (tokens.length === 0) return items;
+	return items.filter((item) => {
+		const hay = `${item.meta?.title ?? ""} ${stripTags(item.excerpt ?? "")}`.toLowerCase();
+		return tokens.every((t) => hay.includes(t));
+	});
+};
+
+// Standalone titles carry a "· created YYYY-MM-DD · updated YYYY-MM-DD" stamp; results show the bare
+// title (the stamp is page chrome, not part of the name).
+const cleanTitle = (t: string): string =>
+	(t ?? "").replace(/\s*·\s*created\s+\d{4}-\d{2}-\d{2}[\s\S]*$/, "").trim();
+
 const fakeResult: SearchResult[] = [
 	{
 		url: url("/"),
@@ -72,6 +90,10 @@ const closeOnEscape = (e: KeyboardEvent): void => {
 	document.querySelector<HTMLElement>(opener)?.focus();
 	returningFocus = false;
 	panel.classList.add("float-panel-closed");
+	// Clear the query and results so reopening starts fresh (the old query used to linger in the field).
+	keywordDesktop = "";
+	keywordMobile = "";
+	result = [];
 };
 
 const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
@@ -92,9 +114,10 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 		if (import.meta.env.PROD && pagefindLoaded && window.pagefind) {
 			const response = await window.pagefind.search(keyword);
-			searchResults = await Promise.all(
+			const all = await Promise.all(
 				response.results.map((item) => item.data()),
 			);
+			searchResults = andFilter(all, keyword);
 		} else if (import.meta.env.DEV) {
 			searchResults = fakeResult;
 		} else {
@@ -103,7 +126,9 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 		}
 
 		result = searchResults;
-		setPanelVisibility(result.length > 0, isDesktop);
+		// Show the panel for any query: an empty result set renders the "No results" line below, not a
+		// silently closed panel (a reader cannot tell a miss from a hit otherwise).
+		setPanelVisibility(true, isDesktop);
 	} catch (error) {
 		console.error("Search error:", error);
 		result = [];
@@ -124,19 +149,14 @@ onMount(() => {
 			typeof window !== "undefined" &&
 			!!window.pagefind &&
 			typeof window.pagefind.search === "function";
-		console.log("Pagefind status on init:", pagefindLoaded);
 		if (keywordDesktop) search(keywordDesktop, true);
 		if (keywordMobile) search(keywordMobile, false);
 	};
 
 	if (import.meta.env.DEV) {
-		console.log(
-			"Pagefind is not available in development mode. Using mock data.",
-		);
 		initializeSearch();
 	} else {
 		document.addEventListener("pagefindready", () => {
-			console.log("Pagefind ready event received.");
 			initializeSearch();
 		});
 		document.addEventListener("pagefindloaderror", () => {
@@ -149,7 +169,6 @@ onMount(() => {
 		// Fallback in case events are not caught or pagefind is already loaded by the time this script runs
 		setTimeout(() => {
 			if (!initialized) {
-				console.log("Fallback: Initializing search after timeout.");
 				initializeSearch();
 			}
 		}, 2000); // Adjust timeout as needed
@@ -213,13 +232,16 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
                 {#if kindOf(item.url)}
                     <span class="sf-kind">{kindOf(item.url)}</span>
                 {/if}
-                {item.meta.title}<Icon icon={chevronRight} class="transition text-[0.75rem] translate-x-1 my-auto text-[var(--primary)]"></Icon>
+                {cleanTitle(item.meta.title)}<Icon icon={chevronRight} class="transition flex-none text-[0.75rem] translate-x-1 my-auto text-[var(--primary)]"></Icon>
             </div>
             <div class="transition text-sm text-50">
                 {@html item.excerpt}
             </div>
         </a>
     {/each}
+    {#if result.length === 0 && (keywordDesktop || keywordMobile) && !isSearching}
+        <p class="px-3 py-2 text-sm text-50 first-of-type:mt-2 lg:first-of-type:mt-0">No results</p>
+    {/if}
 </div>
 
 <style>

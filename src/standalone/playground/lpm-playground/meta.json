@@ -6,7 +6,7 @@
   "created": "2026-10-26",
   "updated": "2026-10-26",
   "summary": "A small language model that runs on your own graphics card and makes one closed-choice decision per call. A program branches on the answer. Your text is not sent anywhere.",
-  "eyebrow": "Playground \u00b7 lpm-playground",
+  "eyebrow": "Playground \u00b7 on-device language model",
   "width": "wide",
   "layout": "tabbed",
   "icons": [
