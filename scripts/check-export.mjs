@@ -557,14 +557,17 @@ function selfTest() {
 
 // ---- scaffold text (W-69) -----------------------------------------------------------------
 // The scaffolds write "TODO: ..." into meta.summary and body.html. A fragment ships unless its card in
-// src/data/<section>.json is a Draft; with no data files (a generator repo's CI) every fragment counts as shipping.
+// src/data/<section>.json (the nearest one above the scanned folder) is a Draft; with no data files (a generator
+// repo's CI) every fragment counts as shipping.
 const SCAFFOLD_RE = /\bTODO\b/;
 const SECTION = { research: "research", playground: "playground", idea: "ideas" };
 
-function draftHrefs() {
+function draftHrefs(from) {
 	const drafts = new Set();
+	let dir = from;
+	while (!existsSync(path.join(dir, "src/data")) && path.dirname(dir) !== dir) dir = path.dirname(dir);
 	for (const section of Object.values(SECTION)) {
-		const file = path.join(ROOT, "src/data", `${section}.json`);
+		const file = path.join(dir, "src/data", `${section}.json`);
 		if (!existsSync(file)) continue;
 		try {
 			for (const item of JSON.parse(readFileSync(file, "utf8")).items ?? [])
@@ -604,7 +607,7 @@ async function main() {
 		);
 		return;
 	}
-	const drafts = draftHrefs();
+	const drafts = draftHrefs(root);
 	const results = [];
 	for (const frag of frags) {
 		const rel = path.relative(ROOT, frag);
