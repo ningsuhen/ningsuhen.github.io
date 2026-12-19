@@ -57,19 +57,6 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
 
-## W-68 UI and docs papercuts from the 12-18 end-to-end pass
-
-```yaml
-size: "M"
-priority: "medium"
-covers: ["R-9"]
-where: "README.md, src/components/Footer.astro, src/scripts/tts/listen-player.ts, scripts/new-playground.mjs, src/standalone/playground, src/layouts/StandaloneShell.astro, LICENSE, public/design-system"
-done_when: "Each of the ten findings in the body is fixed or has a decision record saying why not; README names the pnpm version package.json pins"
-verify: ["! rg -q 'pnpm@9' README.md"]
-```
-
-Severity: minor. (1) README says the repo pins pnpm 9.14.4; package.json pins 10.34.9. (2) The default footer has no link to `/license/` (only pages with the license block link it) and writes "All Rights Reserved" where the license block writes "All rights reserved". (3) Listen: the first sentence of a post is highlighted before Play is pressed, which reads as a text selection; after Cancel the line "Nothing downloaded. Press play to choose again." sits flush left with no padding, out of line with the Voice row. (4) Playground pages show the raw slug as eyebrow: "PLAYGROUND · LPM-PLAYGROUND", "PLAYGROUND · BREV-TREE-TRAVERSAL". (5) `new-playground.mjs` scaffolds `width: wide` for every page; the rule is wide only when needed, with a comment why. Its Next line points every caller at the dev server URL on the owner's port, which never serves a worktree. (6) LPM playground: the "WebGPU found" chip and adapter name sit in the middle of the intro paragraph. (7) `og:image` of every live standalone page and of the list pages is the draft fallback thumbnail, though each companion post has its own thumb. (8) Meta description of `/about/` is "About"; `/archive/` and home repeat the title. (9) LICENSE still gives `/ai-economy/` as the example path (now `/research/ai-economy/`), and `/license/` shows the third-party sentence twice. (10) The design-system guide's "Use it" snippet links `research.css`, the frozen alias, not `rd.css`; its h1 carries the dates at heading size and wraps mid-date. Not in W-60.
-
 ## W-70 Chrome papercuts: 68 KB inline navbar, favicon.ico 404, console noise
 
 ```yaml
