@@ -42,16 +42,3 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 ```
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
-
-## W-70 Chrome papercuts: 68 KB inline navbar, favicon.ico 404, console noise
-
-```yaml
-size: "M"
-priority: "medium"
-covers: ["R-9"]
-where: "src/chrome/navbar.ts, src/integrations/standalone-header.ts, public/, src/components/Search.svelte, src/components/Navbar.astro, CLAUDE.md"
-done_when: "No standalone page inlines a data: font or more than 10 KB of navbar script; /favicon.ico answers 200; a page load logs nothing to the console; CLAUDE.md says where check:orphans runs"
-verify: ["test -f public/favicon.ico && ! rg -q 'data:font' src/chrome/navbar.ts && ! rg -q 'console.log' src/components/Search.svelte src/components/Navbar.astro"]
-```
-
-Severity: minor. 2026-12-18 pass, live site. (1) Each of the 12 standalone pages carries the injected navbar as a 68 KB inline script, 55 KB of it two base64 Roboto faces (`navbar.ts:7`): uncacheable, so every report visit downloads it again. Fuwari pages already ship the same faces as hashed files under `/_astro/`. (2) `/favicon.ico` answers 404 with the 63 KB not-found page. (3) Every page logs three Pagefind debug lines (`Search.svelte:127-152`, `Navbar.astro:107`). (4) CLAUDE.md says check:orphans is not in CI, but CI's check:syntax runs it and its test.
