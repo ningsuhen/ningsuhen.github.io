@@ -4,6 +4,7 @@
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/standalone/research/ai-economy/body.html, scripts/check-external-links.mjs"
 agent: "claude"
 done_when: "No clob.polymarket.com/prices-history link is left in src/ or public/, and scripts/check-external-links.mjs (network run on a fresh build) lists 0 broken links"
@@ -13,20 +14,6 @@ repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/price
 ```
 
 The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor. It covers no requirement yet: requirements wait on Q-1.
-
-## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
-
-```yaml
-size: "M"
-priority: "high"
-where: "scripts/check-external-links.mjs, scripts/check-external-links.test.mjs, scripts/update-link-issue.mjs"
-done_when: "The sweep probes each distinct full URL (query kept), confirms a broken or unreachable result with one GET retry, reports a final non-2xx, and fixture tests cover each rule"
-verify: ["pnpm -s test:links"]
-tags: ["bug"]
-repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12-14 run 1 reported a 404 and run 2 a timeout, on two links that answer 200 to curl"
-```
-
-Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise. It covers no requirement yet: requirements wait on Q-1.
 
 ## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
 
@@ -134,6 +121,7 @@ Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actio
 
 ```yaml
 size: "M"
+priority: "medium"
 needs: ["W-72"]
 where: "src/data/research.json, src/data/ideas.json, src/data/playground.json, src/components/EntryCards.astro, src/standalone/*/*/meta.json"
 done_when: "Card title, dates and summary come from the page's meta.json, or a CI check fails when they differ; card and page use the same word for the first date"
@@ -146,6 +134,7 @@ Severity: major (wrong facts on a listing page). Found in the 2026-12-18 end-to-
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/components/Search.svelte, src/integrations/standalone-header.ts"
 done_when: "Query xqxqxq9 shows a No results line; standalone result titles carry no dates; the panel looks the same on standalone and Fuwari pages; a browser check covers the empty state"
 draft: true
@@ -157,6 +146,7 @@ Severity: major (a reader cannot tell a miss from a hit). Navbar search, fresh b
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/components/ArchivePanel.svelte"
 done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
 draft: true
@@ -168,6 +158,7 @@ Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical pa
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/content/posts/important-numbers-every-programmer-should-know"
 done_when: "Time Units gives 1 month as 2,592,000 s and 1 year as 31,536,000 s, after the owner confirms the change"
 verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-every-programmer-should-know"]
@@ -179,6 +170,7 @@ Severity: major (a published number is wrong). Lines 90 and 91 of the post sourc
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "README.md, src/components/Footer.astro, src/scripts/tts/listen-player.ts, scripts/new-playground.mjs, src/standalone/playground, src/layouts/StandaloneShell.astro, LICENSE, public/design-system"
 done_when: "Each of the ten findings in the body is fixed or has a decision record saying why not; README names the pnpm version package.json pins"
 verify: ["! rg -q 'pnpm@9' README.md"]
@@ -190,6 +182,7 @@ Severity: minor. (1) README says the repo pins pnpm 9.14.4; package.json pins 10
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
 done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
 draft: true
@@ -201,6 +194,7 @@ Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/chrome/navbar.ts, src/integrations/standalone-header.ts, public/, src/components/Search.svelte, src/components/Navbar.astro, CLAUDE.md"
 done_when: "No standalone page inlines a data: font or more than 10 KB of navbar script; /favicon.ico answers 200; a page load logs nothing to the console; CLAUDE.md says where check:orphans runs"
 verify: ["test -f public/favicon.ico && ! rg -q 'data:font' src/chrome/navbar.ts && ! rg -q 'console.log' src/components/Search.svelte src/components/Navbar.astro"]
@@ -212,6 +206,7 @@ Severity: minor. 2026-12-18 pass, live site. (1) Each of the 12 standalone pages
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "package.json, pnpm-lock.yaml, docs/site/records/decisions.md"
 done_when: "pnpm audit lists no semver advisory; pnpm build passes; D-12's count matches what pnpm audit still reports"
 verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name==\"semver\")] | length')\" = 0"]
@@ -223,6 +218,7 @@ Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/data, scripts/lib/draft-pages.mjs, scripts/check-frontmatter.mjs"
 done_when: "A CI check fails an entry with a status outside Live, Coming soon, Draft, a date that is not a real YYYY-MM-DD, or an href or post that is not an existing page; fixtures cover each"
 draft: true
@@ -234,6 +230,7 @@ Severity: major (an unfinished page can go public). 2026-12-18 end-to-end pass. 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/pages/rss.xml.ts"
 done_when: "Markdown posts use the same Astro render as MDX; dist/rss.xml carries no raw $$ and TeX row breaks survive"
 verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
@@ -245,6 +242,7 @@ feedHtml sends MDX through the Astro container, but sends Markdown through `new 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/layouts/Layout.astro, src/utils/setting-utils.ts"
 done_when: "With storage access throwing, the banner offset is set at first paint, the hue picker mounts, and a non-numeric stored hue falls back to the default"
 draft: true
@@ -256,6 +254,7 @@ Found in code review (browser repro pending; load shed). Theme, navbar, license,
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts/check-public-leaks.mjs"
 done_when: "private-ip also flags CGNAT/Tailscale (100.64/10), link-local v4 (169.254/16), IPv6 ULA (fc00/7) and link-local (fe80/10), each with a canary; dist and sources stay clean"
 verify: ["a=100; b=169; u=fd7a; l=fe80; for ip in \"$a.101.102.103\" \"$u:115c:a1e0::1\" \"$b.254.1.2\" \"$l::1\"; do mkdir -p .tmp/v-ip && echo \"<p>host $ip</p>\" > .tmp/v-ip/a.html && ! node scripts/check-public-leaks.mjs .tmp/v-ip >/dev/null || exit 1; done"]
