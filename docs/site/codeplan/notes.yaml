@@ -9,8 +9,8 @@
   shape: "dc1c805c8aed"
 "public":
   name: "Static assets"
-  purpose: "Design system, built standalone pages, speech engine files and images, served as-is"
-  shape: "140cab701de5"
+  purpose: "Design system, built standalone pages, speech engine files, images and fonts, served as-is"
+  shape: "df9edf52dca5"
 "scripts":
   name: "Site scripts"
   purpose: "Scaffolds, checks (leaks, design system, markers) and git helpers"
