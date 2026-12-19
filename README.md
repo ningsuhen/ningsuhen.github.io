@@ -26,7 +26,7 @@ Scaffolds: `pnpm new-post <slug>`, `pnpm new-research <slug> "<Title>"`, `pnpm n
 
 The other `check:*` and `test:*` scripts, and what each needs, are listed in `CLAUDE.md` (Commands).
 
-Requires Node 22+ and pnpm (the repo pins `packageManager: pnpm@9.14.4`).
+Requires Node 22+ and pnpm (the repo pins `packageManager: pnpm@10.34.9`).
 
 ## Editing content
 

@@ -10,11 +10,14 @@
 // The shell renders a complete standalone HTML document and hands it to the same applyChrome pipeline the
 // old injection path uses, so the two paths stay uniform. The document is emitted with set:html on a Fragment: the string
 // carries its own <!doctype html><html>, and wrapping it in <html> put the doctype inside that element (quirks mode).
+import { readFileSync } from "node:fs";
+import { getCollection } from "astro:content";
 import { buildScript } from "../chrome/navbar";
 import { buildLicenseScript } from "../chrome/license";
 import { applyChrome } from "../chrome/apply";
 import { esc } from "../chrome/util";
 import { themeRuntimeScript } from "../utils/theme-runtime";
+import { postThumbnailUrl } from "../utils/content-utils";
 import { iconNames, spriteBlock } from "../design-system/lucide";
 import { DOC_ICONS, renderDoc } from "../design-system/shell/doc";
 import type { Fragment } from "../standalone/loader";
@@ -136,7 +139,24 @@ const doc =
 	`</body>` +
 	`</html>`;
 
+// og:image: the companion post's card thumbnail (the data JSON links the page to its post), so a share shows the
+// post's own square thumb instead of the draft-only site default. No companion post: buildSocialMeta keeps the default.
+let ogImage: string | undefined;
+if (site) {
+	const dataName = segment === "ideas" ? "ideas" : segment;
+	try {
+		const data = JSON.parse(readFileSync(`src/data/${dataName}.json`, "utf8")) as { items?: { href?: string; post?: string }[] };
+		const postSlug = data.items?.find((item) => item.href === urlPath)?.post?.match(/^\/posts\/([^/]+)\/$/)?.[1];
+		if (postSlug) {
+			const entry = (await getCollection("posts")).find((p) => p.id === postSlug);
+			if (entry) ogImage = postThumbnailUrl(entry, site);
+		}
+	} catch {
+		/* no data file or no companion post: the shell's default social image */
+	}
+}
+
 // applyChrome adds the navbar, license footer, comments, breadcrumb band, theme sync and OG/canonical.
-const html = applyChrome(doc, buildScript(base), "", buildLicenseScript(base), urlPath, base, site);
+const html = applyChrome(doc, buildScript(base), "", buildLicenseScript(base), urlPath, base, site, ogImage);
 ---
 <Fragment set:html={html} />
