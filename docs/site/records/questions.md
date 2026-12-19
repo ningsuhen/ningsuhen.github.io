@@ -25,6 +25,11 @@ Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-on
 
 ## Q-3 History leak scan (849 commits, nothing rewritten). (1) gitleaks: 1 generic-api-key finding in commit bd52cb8 (not on master); needs a human look. (2) Path/host/IP sweep of added lines: 38 commits, 80 lines, 17 of them on master; some are the leak checker's own fake fixtures. Ids: a06ab9d 7d2b8f4 4d1aeb5 4b574b4 c77b4e2 c0ad3ce 5552236 b399c4b d29f140 d1d3514 b2ad789 edbf530 e69bdd9 d57ed94 b633710 998cc3e 98d293d 90e19a4 857297c 851f861 7856fa6 772a975 71171d8 6da7e36 6890572 60c4a8f 59036ec 5198e6a 4e1db45 3f7b2dd 303cc89 2daaa13 24ffa04 2003ba3 18f843d 15030f6 1483cab 11a5411 . (3) Author or committer address is the personal gmail in 452 commits; no content hit for it beyond that. Rewrite history to remove any of these, or accept and leave as is?
 
+```yaml
+recommendation: "Leave as is: the one gitleaks hit is on a local branch never pushed (gpu-speed-test); a rewrite needs a force-push of the public history."
+options: ["Leave as is", "Rewrite history to remove them"]
+```
+
 Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
 
 - FIXTURE: a06ab9d, 7d2b8f4 (denylist file name in docs), 4d1aeb5, 4b574b4 (leak-rule test fixtures), 998cc3e, 851f861, 303cc89 (embedded-payload test fake home), b633710, 3f7b2dd (draft-page test fixture), 90e19a4, 24ffa04 (hook rule regex), edbf530, d57ed94, 7856fa6 (leak rule regex), 1483cab, 11a5411 (design-system rule text), 71171d8, 6da7e36 (sample text on example.com).
@@ -34,11 +39,6 @@ Evidence (W-46, classification only; no history changed; owner answer left blank
 - NO-HIT (not reproduced in added lines): c77b4e2, 5552236, 772a975, 18f843d, 2daaa13.
 - Not classified here: the gitleaks hit in bd52cb8 and the author-address count, both unchanged from the scan.
 
-```yaml
-recommendation: "Leave as is: the one gitleaks hit is on a local branch never pushed (gpu-speed-test); a rewrite needs a force-push of the public history."
-options: ["Leave as is", "Rewrite history to remove them"]
-```
-
 ## Q-4 Grant the workflow scope to the ningsuhen GitHub token, so agents can push changes under .github/workflows (W-8 and W-12 wait on it)?
 
 ```yaml
@@ -47,3 +47,43 @@ recommendation: "Yes: one browser click (gh auth refresh -s workflow --user ning
 options: ["Yes, grant workflow scope", "No, leave CI edits to you"]
 answer: "Yes, grant workflow scope"
 ```
+
+## Q-6 Turn on Keep my email addresses private in your GitHub email settings, so merges made on GitHub stop writing your personal address into this public repo's history? Recommend: yes.
+
+```yaml
+recommendation: "Yes: GitHub then signs web merges with your noreply address. One setting in your account; nothing in the repo changes."
+options: ["Yes, turn it on", "No, leave it"]
+category: "credentials"
+```
+
+Every merge of the integration PR made on GitHub is authored with the account's primary address. Since 2026-12-09 that is 8 merge commits on master (a5faf99, 3bee974, f783b69, 49c8924, e2d70b2, e1ff2b6, 572edcb, 8956c05); agent commits already use the noreply address. Q-3 covers the history; this stops new ones. Agents cannot change an account setting.
+
+## Q-7 Redact the descriptions of merged PRs 62, 73, 76, 79 and 85 (a local path and machine-name fragments are public there) and delete their old revisions? Recommend: yes.
+
+```yaml
+recommendation: "Yes: an agent rewrites the five descriptions; you delete each old revision from the PR's edited menu (five clicks). No git history changes."
+options: ["Yes, redact and I delete the revisions", "No, leave them"]
+category: "release"
+```
+
+W-61 has the evidence. The values are low in sensitivity but break the no-leaks rule for PR text. GitHub keeps every earlier revision of a description readable until a repository admin deletes it, so the agent's edit alone does not remove them.
+
+## Q-8 Merge integration into master once its PR is open and green, to publish the fix for the 24 dead source links on the AI economy report (W-54)? Recommend: yes.
+
+```yaml
+recommendation: "Yes: the change is 24 link targets on one report, a link-check rule and its tests, plus this document. The live report keeps its dead links until then."
+options: ["Yes, merge when green", "No, hold it"]
+category: "production"
+```
+
+Integration is ahead of master by the fix (b2c0728) and the document commits that follow it. No PR is open: the last one, #309, merged on 2026-12-11, and the audit did not open one because master deploys the public site. The lead opens it; presubmit then runs on it for the first time.
+
+## Q-9 Turn on Enforce HTTPS for the site, and secret scanning with push protection for the repository? Recommend: yes.
+
+```yaml
+recommendation: "Yes to both: two repository settings, both free on a public repository and both reversible. An agent makes the two API calls after your click (W-59)."
+options: ["Yes, both", "Only Enforce HTTPS", "Only secret scanning", "No"]
+category: "production"
+```
+
+Checked on 2026-12-14. The site answers plain HTTP with 200 and no redirect (the Pages setting `https_enforced` is false), so a reader who follows an http link gets the pages unencrypted, and the Listen player and the playgrounds, which need a secure context, do not work there. GitHub secret scanning is disabled on the repository, so the only secret guards are the local hooks and the CI gitleaks job. With a yes, the same pass also sets the Actions token default to read-only and stops Actions approving pull requests; neither is used today.

@@ -11,7 +11,7 @@
     <p>Goal: can a small model plus a tree or router match a large LLM on accuracy without losing speed? Short answer: yes for the headline pipeline, and a cheap trained head in front of it improves both accuracy and cost. Learning new classes from a few examples is the weak part. H5, 196 intents, 1,960 sealed rows (1,728 after removing near-duplicates where stated); 4B = Qwen3-4B-Instruct Q4_K_M on an 8 GB GPU. Curated summary, refreshed by hand; the ledger below is the source of truth.</p>
     <div class="rd-table-wrap"><table class="rd-table">
       <tbody><tr><th>#</th><th>Hypothesis</th><th>Result</th><th class="rd-num">Accuracy</th><th class="rd-num">p50 / p95</th><th>Status</th></tr>
-      <tr><td>1</td><td><span class="armid">H108</span><span class="sub">TF-IDF 3-5 char n-gram head in front of the headline pipeline, 50 labeled examples per class</span></td><td>Head answers 65% of rows locally at 97% precision; escalation falls from 32.5% to 14.2%; hosted spend per 1k falls from $0.29 to $0.13 (down 56%)</td><td class="rd-num">91.3% vs 88.5%<span class="sub">paired CI +1.7 to +3.9 pts</span></td><td class="rd-num">~8 ms / 463 ms<span class="sub">vs 219 / 511 ms</span></td><td><span class="rd-chip rd-chip--good">supported</span></td></tr>
+      <tr><td>1</td><td><span class="armid">H108</span><span class="sub">TF-IDF 3-5 char n-gram head in front of the headline pipeline, 50 labeled examples per class</span></td><td>Head answers 65% of rows locally at 97% precision; escalation falls from 32.5% to 14.2%; hosted spend per 1k falls from $0.29 to $0.13 (down 56%)<span class="sub">Caveat: with one template cluster per class held out, precision at the same cut falls to 79–83% and coverage to 50% (H182)</span></td><td class="rd-num">91.3% vs 88.5%<span class="sub">paired CI +1.7 to +3.9 pts</span></td><td class="rd-num">~8 ms / 463 ms<span class="sub">vs 219 / 511 ms</span></td><td><span class="rd-chip rd-chip--good">supported</span></td></tr>
       <tr><td>2</td><td><span class="armid">H95</span><span class="sub">4B + retrieved names + escalate the least confident 32% to a hosted classifier</span></td><td>2.1 pts under the hosted classifier alone at the same median latency; 3x faster than the 27B (685 ms, the same 1,960-row run)</td><td class="rd-num">88.9% vs 91.0% (Jev), 90.4% (27B)</td><td class="rd-num">219 / 509 ms<span class="sub">Jev 212 / 299, 27B 685 / 1,852</span></td><td><span class="rd-chip rd-chip--warn">mixed</span><span class="sub">p95 worse than Jev</span></td></tr>
       <tr><td>3</td><td><span class="armid">H96</span><span class="sub">CPU fast path, replayed against the real headline</span></td><td>Head covers 35% of rows at 98% precision; Jev spend down 29%</td><td class="rd-num">89.5% vs 88.9%</td><td class="rd-num">195 / 494 ms<span class="sub">vs 219 / 509 ms</span></td><td><span class="rd-chip rd-chip--good">supported</span><span class="sub">superseded by H108</span></td></tr>
       <tr><td>4</td><td><span class="armid">Retrieval</span><span class="sub">15 retrieved names after the question, rank order, cached rules prefix</span></td><td>Plain cached prefix to retrieved shortlist; names after the question keep the cache</td><td class="rd-num">77.1% to 83.6%</td><td class="rd-num">~196 ms</td><td><span class="rd-chip rd-chip--good">supported</span></td></tr>
@@ -28,6 +28,9 @@
       <li><strong>Constrained decoding (H100, refuted)</strong>, <strong>contrast lines (H99, null)</strong>, <strong>learned escalation gate (H97)</strong>, <strong>early hedge (H98)</strong>: none beat the simple version.</li>
       <li><strong>Learn-as-you-go loop (H109/H110, supported on a simulated teacher).</strong> The first run collapsed escalation because the threshold was calibrated on training examples; that bug is fixed. Over 3 seeds and 12 runs, a head taught by a 90% accurate simulated teacher reaches 50% local coverage at 97% precision within 4.4k to 8.4k teacher calls and ends at 60 to 67% coverage after 22k queries, with last-window escalation 27 to 48%. Seeding 5 examples per class cuts calls-to-50% to 4.4 to 5.4k. 10% audit sampling is mixed and always costs more total calls. The teacher is simulated, not a real 27B, so treat it as a strong sign, not proof.</li>
       <li><strong>Poisoned teacher labels (H101/H102).</strong> Three seeds. At 10% wrong labels the router loses nothing outside noise; at 30% the stream answers lose about 6 points because served labels are wrong, while held-out router accuracy moves little. Neither gate helps: they catch about 0 of the injected labels. Injected errors are consistent, so a three-sample check cannot see them. Whether disagreement flags real 27B mistakes is still untested.</li>
+      <li><strong>An encoder classifier as the middle tier (H181, H185, refuted).</strong> Between the head and the 4B, MiniLM-L6 plus LR reached 90.2% precision and Qwen3-Embedding-0.6B plus LR 91.4%, both against a 95.5% floor, even with the cut set on deduplicated CAL rows the head rejected. On the same deferred rows the 4B, shown 15 candidates, scored 82.9–85.8% whether it read those candidates' rules, 8 retrieved examples, or both; MiniLM scored 36.7% (H186, H189, non-random subset). The type of context moved the 4B by at most 3 points, with neither gap clear of noise, but having context at all mattered: the 15 names alone scored 75.9%, 6.9 points lower (CI 4.7 to 9.2, H190), at about a sixth of the latency (81 ms against 512 ms p50, measured in different sessions). Without a shortlist, the 4B with all 77 rules lost to MiniLM on another project's BANKING77 rows, 0.099 against 0.266 net (H188), a different dataset. On that project's BANKING77 rows and exact prompts, the same 4B gained 0.176 net from 8 retrieved examples over the candidates' rules (CI 0.130 to 0.222, H192): there the type of context matters, so the small gap on h42 comes from the data or prompt construction, not the reader. With examples it netted +0.304, level with the best encoder head.</li>
+      <li><strong>The head's 97% under template shift (H182, H183, refuted).</strong> With one phrasing cluster per class held out, precision at the 97% cut fell to 79–83%. Calibrating on held-out clusters or on deduplicated rows restored precision only at 0.8–2.4% coverage.</li>
+      <li><strong>Composing cached rule blocks (H179, refuted; kills H123).</strong> Joining 20 independently cached rule blocks changed the 4B's top-1 answer against full prefill on 64% of rows, and on 26% even with 20% of tokens recomputed by query relevance (bar: 5%). It would have saved 72–95% of time to first token. Query-driven recompute halved flips against random at 10% (36% vs 67%). Stopped at 119 of 500 rows: 31 flips at 20% recompute already exceed the 25 the bar allows across 500, so the final rate could not fall below 6.2%.</li>
     </ul>
   </section>
   </div>
@@ -51,11 +54,11 @@
   </div>
   </section>
 
-  <section class="rd-tabpanel" data-rd-tab="scale" data-rd-group="Findings" data-rd-label="Scaling" data-rd-icon="layers" id="scale">
+  <section class="rd-tabpanel" data-rd-tab="scale" data-rd-group="Findings" data-rd-label="Scale" data-rd-icon="layers" id="scale">
     
   <div class="rd-tab__body">
   <section class="rd-tabsec" id="h-scale">
-    <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-layers"/></svg></span><h2>Scaling to 196 intents</h2></header>
+    <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-layers"/></svg></span><h2>Scale to 196 intents</h2></header>
     <p>H5. Banking77 plus CLINC150 without its banking and credit-card domains (and its duplicate exchange_rate): 196 intents, 10 test messages each. Each intent now carries a rich routing rule of up to 70 words, about 18k tokens across all of them. The LLMs either read all of it on every message or read only the rules of laya's shortlist.</p>
     <div class="rd-table-wrap rd-table-wrap--tall"><table class="rd-table" id="scaling"></table></div>
     <div class="rd-table-wrap rd-table-wrap--tall"><table class="rd-table" id="board-h5"></table></div>
@@ -73,6 +76,7 @@
   </section>
   <section class="rd-tabsec" id="h-tree">
     <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-git-branch"/></svg></span><h2>Inside the walk</h2></header>
+    <p><a href="/playground/brev-tree-traversal/"><svg class="rd-icon" aria-hidden="true"><use href="#i-git-branch"/></svg> Step through the tree walk node by node</a></p>
     <div class="grid2">
       <div class="rd-table-wrap"><table class="rd-table" id="policies"></table></div>
       <div class="rd-table-wrap"><table class="rd-table" id="levels"></table></div>
@@ -117,11 +121,11 @@
   </div>
   </section>
 
-  <section class="rd-tabpanel" data-rd-tab="synthesis" data-rd-group="Evidence" data-rd-label="Brainstorm" data-rd-icon="lightbulb" id="synthesis">
+  <section class="rd-tabpanel" data-rd-tab="synthesis" data-rd-group="Evidence" data-rd-label="Synthesis" data-rd-icon="lightbulb" id="synthesis">
     
   <div class="rd-tab__body">
   <section class="rd-tabsec" id="h-bs">
-    <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-lightbulb"/></svg></span><h2>Brainstorm synthesis</h2></header>
+    <header class="rd-section__head"><span class="rd-section__icon"><svg class="rd-icon" aria-hidden="true"><use href="#i-lightbulb"/></svg></span><h2>Synthesis</h2></header>
     <div id="brainstorm"></div>
   </section>
   </div>
@@ -154,6 +158,18 @@
       <li><a href="https://arxiv.org/abs/2411.00744">CARROT</a>: cost-constrained retrieval selection as a policy tree searched with MCTS. The model for H72's tree-structure-and-budget-as-a-search-problem framing.</li>
     </ul>
     <p class="rd-callout rd-callout--warn">What none of these covers, as far as the abstracts show: small-model-with-written-rules against a larger model's short prompt at matched latency, token-budgeted fanout per reader, and leaves as knowledge chunks (H30, H31).</p>
+    <h3>Round 13 additions (2026-10-30)</h3>
+    <p>Found by web search on 2026-10-30. Every ID was checked against the arXiv API, and only abstracts were read. The full table is in RUNBOOK-r13.md.</p>
+    <ul>
+      <li><a href="https://arxiv.org/abs/2609.07786">Signed Rescue Routing</a>: escalate by the predicted chance that the large model fixes the small one, minus the chance that it breaks it. Our confidence and disagreement gates tie (H165, H168) because both target the 4B's errors, while the 27B fixes only 36% of them (H160). Tested by H175.</li>
+      <li><a href="https://arxiv.org/abs/2607.25018">Conformal Cascade</a>: defer when a calibrated prediction set holds more than one answer, with a finite-sample accuracy guarantee. Tested as H176.</li>
+      <li><a href="https://arxiv.org/abs/2507.01541">Out-of-scope detection via uncertainty-driven LLM routing</a>: the LLM decides in-scope or not, only for uncertain rows. Our head misses 40% of unseen intents by confidence (H114). Tested by H177.</li>
+      <li><a href="https://arxiv.org/abs/2610.00262">Signed Lexical Confidence</a>: a classifier's margin plus lexical support, with a competing intent counted against. Our head is the lexical side, so H180 adds the semantic side.</li>
+      <li><a href="https://arxiv.org/abs/2601.05420">Efficient Inference for Noisy LLM-as-a-Judge Evaluation</a>: when correcting an LLM's labels with a small gold set beats modelling its errors. H178 uses it to set the gate threshold from 5 gold labels per class.</li>
+      <li><a href="https://arxiv.org/abs/2610.15186">SAFE-KV</a>: on a 7B, joining independently cached documents keeps only 38–47% of full-prefill answers on two multi-hop sets and is exact only up to four documents. Faithful repair is no faster than full prefill at batch 1. This lowers H123's prior; H179 gates it on label flips.</li>
+      <li><a href="https://arxiv.org/abs/2602.02579">ProphetKV</a> and <a href="https://arxiv.org/abs/2606.13126">MiniPIC</a>: query-driven selective recompute, and position-independent caching as a small vLLM patch. These are H179's best case and its engine.</li>
+      <li>Agreeing with results we already have: <a href="https://arxiv.org/abs/2504.15432">LLM labels into BERT</a> plateau early (H156, H173); <a href="https://arxiv.org/abs/2509.16516">co-training on LLM labels</a> assumes independent errors (H152, H164); <a href="https://arxiv.org/abs/2607.28317">confidence-ranked auditing</a> fails under correlated, miscalibrated confidence (H155 to H168); <a href="https://arxiv.org/abs/2605.20706">llama.cpp on WebGPU</a> favours weight-only formats (H174).</li>
+    </ul>
   </section>
   </div>
   </section>

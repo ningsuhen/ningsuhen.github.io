@@ -33,14 +33,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - uses: ./.github/actions/check-setup
         with:
           need-dist: "false"
       - name: Cache Vite/Astro
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.vite
           key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -50,7 +50,7 @@ jobs:
         run: >-
           pnpm test:tts && pnpm test:drafts && pnpm test:markers && pnpm test:voice && pnpm test:dates &&
           pnpm test:design-system && pnpm test:pr-conflicts && pnpm test:leaks-embedded && pnpm test:split-fragment &&
-          pnpm test:hooks && pnpm test:merge-guard
+          pnpm test:hooks && pnpm test:merge-guard && pnpm test:sync
       - name: script syntax
         if: ${{ !cancelled() }}
         run: pnpm check:syntax
@@ -109,14 +109,14 @@ jobs:
           - shard: pages
             checks: " standalone report-history design-system visual "
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - uses: ./.github/actions/check-setup
         with:
           need-dist: "false"
       - name: Cache Vite/Astro
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.vite
           key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -168,7 +168,7 @@ jobs:
         run: bash scripts/ci-check.sh visual "pnpm check:visual --compare visual-baseline-ref/visual-baseline"
       - name: Upload failure logs
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-${{ matrix.shard }}-logs
           path: |
@@ -180,11 +180,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: gitleaks/gitleaks-action@v3
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml

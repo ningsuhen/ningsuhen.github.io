@@ -18,8 +18,9 @@ import { RAIL_BAR_MARKER, buildRailBarScript } from "./rail-bar";
 
 const SHARED_CSS = /<link\b[^>]*\bhref=["']\/design-system\/(?:research|rd)\.css/i;
 
-/** Navbar, breadcrumb and meta fixes for one standalone HTML document. `extra` is appended before </body>. */
-export function applyChrome(html: string, script: string, extra: string, footer: string, urlPath: string, base: string, site: string): string {
+/** Navbar, breadcrumb and meta fixes for one standalone HTML document. `extra` is appended before </body>.
+ * `ogImage`: the page's social image (its companion post's card thumbnail); the site default when omitted. */
+export function applyChrome(html: string, script: string, extra: string, footer: string, urlPath: string, base: string, site: string, ogImage?: string): string {
 	const comments = commentsFor(html, urlPath);
 	const a11y = html.includes(A11Y_MARKER) ? "" : buildA11yScript();
 	// The rail script pairs with the shared CSS (layout.css "Narrow, with JS"): a page with a frozen inline copy keeps its open list.
@@ -29,7 +30,7 @@ export function applyChrome(html: string, script: string, extra: string, footer:
 	const tail = parts ? (() => { const at = html.lastIndexOf("</body>"); return at === -1 ? html + parts : html.slice(0, at) + parts + html.slice(at); })() : html;
 	const body = navbar ? atBodyStart(tail, navbar) : tail;
 	const withCrumbs = addBreadcrumb(body, urlPath, base, site);
-	return withThemeScript(ensureHead(versionedBundle(withSearchBody(withCrumbs)), new URL(base.replace(/\/$/, "") + urlPath, site).href, site));
+	return withThemeScript(ensureHead(versionedBundle(withSearchBody(withCrumbs)), new URL(base.replace(/\/$/, "") + urlPath, site).href, site, ogImage));
 }
 
 // The navbar script runs where it stands and mounts the bar before <body>: at the top of <body> the bar is there from the
@@ -81,7 +82,7 @@ function versionedBundle(html: string): string {
 // Exported pages often lose these tags. Without a doctype the page renders in quirks mode (BackCompat);
 // without a charset, "·" renders as "Â·"; without a viewport, phones show a zoomed-out desktop page; without
 // lang, screen readers guess the language. Prepend whichever is missing (valid at the very start of the file).
-function ensureHead(html: string, canonical: string, site: string): string {
+function ensureHead(html: string, canonical: string, site: string, ogImage?: string): string {
 	const head = html.slice(0, 4096);
 	const doctype = html.match(/^\s*<!doctype[^>]*>/i)?.[0];
 	// charset and viewport must stay the first two head elements, so they go in front; icon, canonical and the
@@ -103,7 +104,7 @@ function ensureHead(html: string, canonical: string, site: string): string {
 		late.push(`<meta name="google-site-verification" content="${esc(siteConfig.googleSiteVerification)}">`);
 	// Machine-readable AI/TDM opt-out (W3C TDMRep), same as the shared head layout.
 	if (!/<meta[^>]+name=["']tdm-reservation["']/i.test(html)) late.push(`<meta name="tdm-reservation" content="1"><meta name="tdm-policy" content="${esc(new URL("/license/", canonical).href)}">`);
-	late.push(buildSocialMeta(html, canonical, site));
+	late.push(buildSocialMeta(html, canonical, site, ogImage));
 	let rest = withHtmlLang(doctype ? html.slice(doctype.length) : html);
 	const headEnd = rest.search(/<\/head>/i);
 	if (headEnd !== -1) rest = rest.slice(0, headEnd) + late.join("") + rest.slice(headEnd);

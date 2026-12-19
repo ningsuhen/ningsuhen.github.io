@@ -11,12 +11,18 @@ import path from "node:path";
 import { POST_SOURCES } from "./lib/posts.mjs";
 
 const args = process.argv.slice(2);
+const USAGE = 'Usage: pnpm new-playground [--research | --idea [--page]] <slug> "<Title>" ["<summary>"]   (slug: lowercase letters, digits, hyphens)';
+const unknown = args.filter((a) => a.startsWith("-") && !["--research", "--idea", "--page"].includes(a));
+if (unknown.length) {
+	console.error(`Unknown option ${unknown.join(", ")}. ${USAGE}`);
+	process.exit(1);
+}
 const idea = args.includes("--idea");
 const research = args.includes("--research");
 const page = args.includes("--page");
-const [slug, title, summary = "TODO: one sentence on what this is about."] = args.filter((a) => !a.startsWith("--"));
+const [slug, title, summary = "TODO: one sentence on what this is about."] = args.filter((a) => !a.startsWith("-"));
 if (!slug || !title || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || (page && !idea) || (idea && research)) {
-	console.error('Usage: pnpm new-playground [--research | --idea [--page]] <slug> "<Title>" ["<summary>"]   (slug: lowercase letters, digits, hyphens)');
+	console.error(USAGE);
 	process.exit(1);
 }
 const kind = idea ? "Idea" : research ? "Research" : "Playground"; // tag, category and eyebrow
@@ -38,7 +44,8 @@ if (taken) {
 
 if (hasPage) {
 	mkdirSync(pageDir, { recursive: true });
-	const meta = { contract: 1, kind: fragmentKind, slug, title, created: today, updated: today, summary, eyebrow: kind, width: "wide", layout: "tabbed" };
+	// No width: the contract defaults to "post" (872px). Set "wide" only when the page needs 73rem, with a comment why.
+	const meta = { contract: 1, kind: fragmentKind, slug, title, created: today, updated: today, summary, eyebrow: kind, layout: "tabbed" };
 	writeFileSync(path.join(pageDir, "meta.json"), `${JSON.stringify(meta, null, "\t")}\n`);
 	// One tab; each top-level <section data-rd-tab> is a tab, and its h2/h3 with an id form the "On this page" rail.
 	writeFileSync(
@@ -87,4 +94,4 @@ writeFileSync(jsonPath, `${JSON.stringify(data, null, 2)}\n`);
 console.log(`Created:
   ${hasPage ? `${pageDir}/meta.json, body.html   (a fragment: the shell adds the chrome; check with pnpm check:export)\n  ` : ""}${postFile}   (draft: true)
   ${jsonPath}                 (status "Draft": hidden from /${section}/ until you set it to "Live")
-Next: ${hasPage ? "write the page and the post" : "write the post"}, then set its status to "Live" in ${jsonPath}; pnpm dev -> http://127.0.0.1:8050${href} (live reload); before the PR: pnpm check:export && pnpm build && pnpm check:standalone`);
+Next: ${hasPage ? "write the page and the post" : "write the post"}, then set its status to "Live" in ${jsonPath}; preview with pnpm dev:agent (it prints the URL; the 8050 server serves the main checkout, never a worktree), then open ${href}; before the PR: pnpm check:export && pnpm build && pnpm check:standalone`);

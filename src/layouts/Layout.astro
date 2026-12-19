@@ -135,8 +135,13 @@ const socialImage = ogImage ? new URL(ogImage, Astro.site) : new URL(url("/image
 		<script is:inline set:html={themeScript}></script>
 
 		<script is:inline define:vars={{BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
+			// Load the hue from local storage. Storage can be blocked (private mode) or hold garbage;
+			// either way the config hue stands and the banner offset below must still be set at first paint.
+			let hue = configHue;
+			try {
+				const stored = Number.parseInt(localStorage.getItem('hue') || "", 10);
+				if (Number.isFinite(stored)) hue = stored;
+			} catch { /* storage blocked: the config hue stands */ }
 			document.documentElement.style.setProperty('--hue', hue);
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text

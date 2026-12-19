@@ -33,6 +33,11 @@ yarn.lock
 # scratch / temp
 .tmp/
 
+# local tool files (not site content): fd/rg ignore configs and a local pnpm store
+.fdignore
+.rgignore
+.pnpm-store/
+
 # private leak terms for check:leaks (never commit)
 scripts/leak-denylist.local.txt
 /.landing.env

@@ -1,30 +1,27 @@
 # SDLC doc: rules for agents
 
-Stored files are plain text for agents. The artifacts UI turns state words into icons and colors for humans. Never write emoji, icons or color names into records or front matter.
-
-Layout: `sdlc.yaml` config and nav; `pages/*.mdx` prose; `records/*.md` R- requirements, D- decisions, K- risks, W- work, Q- owner questions, C- claims; `AGENTS.md` this file (`arta sdlc upgrade --to v2` refreshes it; do not edit).
+`arta sdlc upgrade` rewrites this file; do not edit it.
 
 ## Write
-- Shortest wording that is not vague. Skip what a model knows (coding, git, tools). Keep facts, decisions, constraints, gates.
-- Every base page exists. One that does not apply keeps `status: na` in its front matter (hidden); never delete it.
-- A page holds project content only. Run `arta sdlc explain PAGE` for what the template asks of it; never paste that text in.
+- Shortest wording that is not vague; keep facts, decisions, constraints, gates. One fact in one place; cite ids (`W-3`, `D-2`), never copy their text.
+- A page holds project content only. `arta sdlc explain PAGE` says what the template asks of it.
+- Replace or delete each `<Example>` block and lorem text. A page that does not apply keeps `status: na`.
+- State words are bare and lowercase (`done`, not `Done ✅`); `check` lists them.
+- Agent-only prose goes in `<Agents title="...">`.
 - Budgets (warn): title 80 chars, done_when 200, work body 600, decision body 1200.
-- One fact in one place; cite ids (`W-3`, `D-2`), never copy their text.
 
-## Words
-Lowercase, as stored; the UI adds icons.
-- work state (derived from the ledger, never stored): ready in_progress blocked done open
-- work priority: highest high medium low lowest; size: S M L
-- requirement: proposed accepted verified dropped; priority: must should could
-- decision: proposed accepted superseded
-- risk: open mitigated accepted closed; likelihood, impact: low medium high
-- question: open answered
-- claim verified: yes secondary partial no; check result cells: pass fail skip na
-- In tables a bare word in a Status, State, Priority, Level or Result column renders as a chip. Write `done`, never `Done ✅` or `**done**`.
-- Agent-only prose goes in `<Agents title="...">`: collapsed for humans.
+## Read and edit
+- `show ID`, `find TEXT`, `brief W-n`, `status --since REF`: never Read `records/*.md` whole or `rg` it.
+- `set ID FIELD VALUE` edits one field and validates it; do not hand-edit records.
+- Never read `pages/*.html` or `inputs/`. Run `check` before every commit; fix each ERROR as it says.
 
-## Read
-- `arta sdlc brief W-n`: one item and the records it cites. Prefer it to reading pages.
-- `arta sdlc status --since REF`: record ids changed since REF.
-- Never read `pages/*.html` (UI mocks) or `inputs/`; they are human evidence.
-- `arta sdlc check` before every commit; fix each ERROR line as it says.
+## Gates (`check` and `done` enforce them)
+- Finding `bad`/`warn`: `arta sdlc prove "title" "cmd"` or `--judgment "why, at path:line"`; or cite a done W-, accepted D- or brainstorm. Commit `proofs.jsonl`.
+- Decision `one_way: true`: a rejected option or a resolving brainstorm link.
+- `tags: [bug]` needs `repro:`; claim records its failure, `done` needs it to pass.
+- `done` refuses when `verify`, `done_when` or `repro` changed after the claim, until `log W-n --changed FIELD "why"`.
+- Requirement `verified`: a done W- covers it. Risk `mitigated`/`closed`: cites a done W-; `accepted`: `accepted_by: D-n`; `seen:` at two and open: cite a filed W-.
+- `claim` refuses a `where` that meets a live claim (`--force` is logged). A work item not done and not `run_by: person` needs a `verify` that proves something; empty or `true`/`echo` is an ERROR.
+- Risk or decision `applies: "glob"`: `brief` lists it for a `where` that meets it.
+
+<!-- template-content: 5 -->

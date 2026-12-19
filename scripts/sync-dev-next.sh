@@ -12,6 +12,11 @@ primary=$(printf '%s\n' "$worktrees" | awk '/^worktree /{print substr($0, 10); e
 dev_wt=$(printf '%s\n' "$worktrees" | awk '/^worktree /{p=substr($0, 10)} /^branch refs\/heads\/dev\/next$/{print p}')
 busy=$(printf '%s\n' "$worktrees" | awk '/^branch /{sub("refs/heads/", "", $2); printf "%s ", $2}')
 
+# Mirror checks count tracked changes only: untracked files (local tool configs like .fdignore/.rgignore,
+# the .pnpm-store/ directory) must not block the sync. git's own merge/switch still refuse if an untracked
+# file would be overwritten by the checkout, so ignoring them here is safe.
+tracked_dirty() { [ -n "$(git -C "$1" status --porcelain --untracked-files=no)" ]; }
+
 git fetch --quiet origin
 git rev-parse --verify --quiet "$upstream" >/dev/null || { echo "sync: $upstream is missing; run git fetch origin" >&2; exit 1; }
 target=$(git rev-parse "$upstream")
@@ -30,7 +35,7 @@ if [ "$tip" != "$target" ]; then
 		exit 1
 	fi
 	if [ -n "$dev_wt" ]; then
-		if [ -n "$(git -C "$dev_wt" status --porcelain)" ]; then
+		if tracked_dirty "$dev_wt"; then
 			echo "sync: dev/next has uncommitted changes in $dev_wt; commit or stash them, then rerun pnpm sync." >&2
 			exit 1
 		fi
@@ -43,7 +48,7 @@ if [ "$tip" != "$target" ]; then
 fi
 
 # Switch the primary checkout to dev/next when it is clean and dev/next is not checked out elsewhere.
-if [ -z "$dev_wt" ] && [ -z "$(git -C "$primary" status --porcelain)" ]; then
+if [ -z "$dev_wt" ] && ! tracked_dirty "$primary"; then
 	git -C "$primary" switch --quiet dev/next
 	echo "switched $primary to dev/next"
 fi

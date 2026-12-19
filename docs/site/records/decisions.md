@@ -63,7 +63,7 @@ options:
 reopen_if: "the owner changes the rule"
 ```
 
-No PR in this repo made this choice; it is the owner's working rule. Every change merges into the project's local integration branch and is pushed; the only PR is opened from that branch to master. After pushing, check whether the previous integration PR already merged and open a new one if so. `master` is protected and merged by squash.
+No PR in this repo made this choice; it is the owner's working rule. Every change merges into the project's local integration branch and is pushed; the only PR is opened from that branch to master. After pushing, check whether the previous integration PR already merged and open a new one if so. `master` is protected. The integration PR merges with a merge commit, never a squash (W-60, 2026-12-18): integration lives on after each merge, and a squash would leave it with commits master does not have, so every next PR would conflict. #302 to #311 already merged this way; `pnpm merge-pr` now does too.
 
 ## D-6 CI cancels superseded PR runs only, never master runs
 
@@ -160,7 +160,7 @@ reopen_if: "the model and runtime are vendored or cached in CI"
 
 ### Script coverage: check:* and test:* against presubmit.yml
 
-W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 40 rows: 25 `check:*`, 15 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
+W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow edited, nothing run). 42 rows: 25 `check:*`, 17 `test:*` — every `check:*` and `test:*` script in package.json. W-37 added the CI decision (`run in CI` / `why not`) to each `not run` row.
 
 | Script | Presubmit | Reason |
 | --- | --- | --- |
@@ -188,7 +188,7 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | check:sprite | not run | why not: redundant — `check:design-system` already checks sprite freshness |
 | check:mobile | not run | why not: local-only — report-only 375 px sweep, no pass/fail gate; see D-10 |
 | check:kokoro | not run | why not: needs internet — the 105-355 MB model downloads from Hugging Face; drives a real browser; see D-11 |
-| check:a11y | not run | why not: local-only — axe-core over a built site, needs Chrome (CHROME_PATH or playwright chromium); see D-9 |
+| check:a11y | not run | why not: local-only: an axe sweep of five page kinds that needs Chrome in the runner; see D-9 |
 | test:tts | run (`unit tests` step) | — |
 | test:drafts | run (`unit tests` step) | — |
 | test:markers | run (`unit tests` step) | — |
@@ -204,6 +204,8 @@ W-28. Checked with `rg` against `.github/workflows/presubmit.yml` (no workflow e
 | test:leaks | run (`unit tests` step), chained in `test:leaks-embedded` | — |
 | test:orphans | run (`script syntax` step), chained in `check:syntax` | — |
 | test:thumbnails | run (`thumbnails` step), chained in `check:thumbnails` | — |
+| test:links | run (`unit tests` step), chained in `test:dates` (W-54) | — |
+| test:feed | run (`unit tests` step), chained in `test:dates` | — |
 
 ## D-12 pnpm audit: 7 moderate advisories stay in build-time transitive dependencies
 
@@ -234,3 +236,52 @@ reopen_if: "the owner confirms which branches are squash-merged, or a build refr
 ```
 
 W-53 cleanup (owner request 2026-12-10). Removed three idle scratch worktrees — w47-a11y (cherry=0, only untracked node_modules; branch deleted), w2-scratch (a debug rollup plugin writing `.tmp` chunk lists), and `.sdlc-ready-view` (a stale W-28 view already on integration). Archived `ds/settle-report-rules` (brev-header) on its branch with a local tag `archive/ds/settle-report-rules`; its uncommitted comments-width change is not on integration. Left in place and reported: ds-dashboard, brev-arta-export, doc-ai-economy and w10-ai-economy — the hook refuses their archive commits and their uncommitted work differs from integration — plus the thirteen clean worktrees whose branches carry commits not on integration. `branch-sweep` deleted 186 local and 5 remote merged branches and kept the sixteen checked-out ones. The lead's first inventory script was wrong — it ran `git cherry` in the wrong directory and reported 0 unique commits everywhere. `git cherry` compares patch-ids and cannot detect squash-merges, so the reliable check is `gh pr list --state merged --head <branch>`: seven leftover branches' tips matched a merged PR head and were landed (worktree removed, branch deleted) — design/doc-brev-tree-benchmark #262, design/doc-brev-tree-traversal #263, fix/leak-sanitize #267, fix/ui-ds-modernize #255, listen-quiet-load #272, post-voice-rewrite #287, home-pagination-sidebar #285. Four were superseded, tagged `archive/<branch>` locally, then removed: fix/ui-fragments, fix/ui-playground and fix/ui-research sit on a design-system base (c1417e0) not on integration and edit `public/…/index.html` pages already migrated to fragments, while integration's design-system is newer (a global `.rd-figure` sticky rule covers their `.idea-fig` rule); sdlc-leaks' leak-rule test is superseded by integration's longer `test-leak-rules.mjs`, chained through `test:leaks-embedded`.
+
+Second round (2026-12-11): `brev-arta-export`: its uncommitted brev-tree-benchmark findings (newer than integration's copy) landed on integration; branch deleted (merged), worktree removed.
+`doc-ai-economy` and `w10-ai-economy`: older snapshots superseded by the ai-economy fragment migration on integration; tagged `archive/design/doc-ai-economy` and `archive/w10-ai-economy-report` locally, worktrees removed.
+`ds-dashboard`: its commit is patch-equivalent to the design-system dashboard change already on master; tagged `archive/feat/ds-dashboard` locally, branch and worktree removed.
+
+## D-14 W-60 papercuts: three findings move to their owners instead of being fixed here
+
+```yaml
+date: "2026-12-18"
+instead_of: "fixing all ten W-60 findings in one item"
+options:
+  - name: "Bump the Node 20 actions and pin pnpm/action-setup in W-60"
+    rejected_because: "W-63 pins every action to a commit SHA; pinning the current major there edits each uses: line once instead of twice"
+  - name: "Pin the LPM model URL and add a SHA-256 in the exported page"
+    rejected_because: "the page is a built export; the exporter would overwrite a hand edit, and the hash needs a 1.5 GB download"
+reopen_if: "W-63 is dropped, or the LPM playground is re-exported without a pinned model"
+```
+
+Findings 5 (three actions on Node 20, among them `actions/setup-node@v4` and `actions/cache@v4`) and 7 (`pnpm/action-setup` by tag in the write-token jobs of deploy.yml and visual-baseline.yml) land with W-63: pin each action to the commit of its current major. Finding 8 (the LPM playground fetches its model from a mutable bucket path and checks only the size) belongs to the project that exports the playground: its next export pins the model to a revision and checks a SHA-256, as the Listen engine does. The other seven are fixed in W-60.
+
+
+## D-15 W-68 finding 7: list pages keep the square site default as og:image; standalone pages take their companion post's thumb
+
+```yaml
+date: "2026-12-19"
+instead_of: "giving every list page (/research/, /playground/, /ideas/, /archive/, home) a bespoke social image"
+options:
+  - name: "Use the site banner (2400x690) as the list pages' og:image"
+    rejected_because: "social cards center-crop to about 1.91:1, which cuts the banner's right-side focal elements; the square default is a crop of the same illustration and crops cleanly"
+  - name: "Use the newest post's thumbnail on each list page"
+    rejected_because: "a list page represents the section, not one post; the image would change every publication and misrepresent the section"
+reopen_if: "a dedicated square section image is designed, or the owner picks a different social image for list pages"
+```
+
+W-68 finding 7. Every live standalone page showed the draft-only default thumbnail as og:image even though its companion post carries its own square thumb. StandaloneShell now resolves the companion post (the data JSON's `post` field) and passes its built thumbnail URL through applyChrome to the social cards; pages without a companion post (lpm-playground) and the legacy injection path keep the default. The list pages have no single companion post, so they keep the square default — a crop of the site banner — as the site-level social image.
+
+
+## D-16 W-70: navbar inline script accepted at 13.3 KB; fonts cached, CSS inline to avoid a flash
+
+```yaml
+date: "2026-12-19"
+instead_of: "externalising the navbar CSS to bring the inline script under the item's 10 KB target"
+options:
+  - name: "Externalise the navbar CSS as a cached file"
+    rejected_because: "shadow-DOM CSS cannot load synchronously, so the bar would flash unstyled at first paint; the lead accepted 13.3 KB (down from 68 KB) instead"
+reopen_if: "the navbar drops shadow DOM, or the lead accepts a first-load flash for the smaller script"
+```
+
+W-70. Serving the two Roboto faces as cached /fonts/*.woff2 files instead of base64 data: URIs cut the inline navbar script from 68 KB to 13.3 KB; the remainder is the navbar's own CSS and JS, kept inline so the shadow-DOM bar renders without a flash. The done_when asked for 10 KB or less; the lead accepted 13.3 KB on 2026-12-19 and left the 3 KB gap as a follow-up rather than take a flash regression.

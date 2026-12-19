@@ -1,0 +1,7 @@
+{"id":"lcp_home","name":"LCP, home, mobile","unit":"ms","better":"lower"}
+{"id":"lcp_post","name":"LCP, post, mobile","unit":"ms","better":"lower"}
+{"id":"lcp_report","name":"LCP, report, mobile","unit":"ms","better":"lower"}
+{"id":"lcp_playground","name":"LCP, playground, mobile","unit":"ms","better":"lower"}
+{"id":"cls_max","name":"CLS, worst of 8 page views","unit":"score","better":"lower"}
+{"id":"tbt_max","name":"TBT, worst of 8 page views","unit":"ms","better":"lower"}
+{"id":"dist_mb","name":"Size of the built site","unit":"MB","better":"lower"}

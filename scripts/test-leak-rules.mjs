@@ -4,11 +4,12 @@
 // Every value is a stand-in ("alice", reserved test ranges); nothing here is the owner's data, and secrets are
 // assembled at run time so this file never contains a literal that looks like one.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { RULES, imageMetadata, isIgnoredOutput, scanFile, scanLines, selfTest, walk } from "./check-public-leaks.mjs";
+import { RULES, imageMetadata, isCoveredByDirs, isIgnoredOutput, NAMED_FIXTURES, resolveDenylist, scanFile, scanLines, selfTest, trackedScanTargets, walk } from "./check-public-leaks.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TMP_ROOT = path.join(HERE, "..", ".tmp");
@@ -47,6 +48,10 @@ const CAUGHT = [
 	["private-ip", "connect to 192.168.1.20"],
 	["private-ip", "connect to 10.0.0.7"],
 	["private-ip", "connect to 172.16.5.9"],
+	["private-ip", "connect to 100.101.102.103"],
+	["private-ip", "connect to 169.254.1.2"],
+	["private-ip", "connect to fd7a:115c:a1e0::1"],
+	["private-ip", "connect to fe80::1"],
 	["secret", `token ${FAKE_TOKEN}`],
 	["secret", `key ${FAKE_AWS}`],
 	["secret", `jwt ${FAKE_JWT}`],
@@ -84,6 +89,7 @@ const PASSES = [
 	["internal-host", "the host build-box.example.com is public, not internal"],
 	["loopback-port", "localhost with no port is not a loopback address"],
 	["private-ip", "version 10.0.0 and 172.1.2 are not addresses"],
+	["private-ip", "a public address 2001:db8::1 is not a private one"],
 	["secret", 'password: "short" is under the twelve-character floor'],
 	["email", "contact someone@example.com"],
 ];
@@ -204,4 +210,94 @@ test("walk lists files outside the ignored folder", () => {
 	writeFileSync(path.join(root, "a.txt"), "a");
 	writeFileSync(path.join(root, "nested", "b.txt"), "b");
 	assert.deepEqual([...walk(root)].map((f) => path.relative(root, f)).sort(), ["a.txt", path.join("nested", "b.txt")]);
+});
+
+// ---- the private-term list resolves through the git common dir ------------------------------
+// The list is gitignored and lives only in the primary checkout, so a worktree's script directory has no
+// copy. These tests prove the checker finds it anyway (and the run reports how many terms it applied).
+// No test commits: git init/add/rev-parse/ls-files need no commit, and a commit would hit the host's
+// off-hours hook. A worktree behaves like the "no local copy" case below: its script dir lacks the file
+// and its git common dir points at the primary checkout.
+const runGit = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+
+test("resolveDenylist: a copy beside the script wins", () => {
+	const root = mkdtempSync(path.join(TMP_ROOT, "deny-local-"));
+	const scripts = path.join(root, "scripts");
+	mkdirSync(scripts, { recursive: true });
+	writeFileSync(path.join(scripts, "leak-denylist.local.txt"), "term\n");
+	assert.equal(resolveDenylist(root, scripts), path.join(scripts, "leak-denylist.local.txt"));
+	rmSync(root, { recursive: true, force: true });
+});
+
+test("resolveDenylist: with no local copy it resolves through the git common dir to the primary checkout", () => {
+	const root = mkdtempSync(path.join(TMP_ROOT, "deny-git-"));
+	try {
+		runGit(["init", "-q"], root);
+		mkdirSync(path.join(root, "scripts"), { recursive: true });
+		writeFileSync(path.join(root, "scripts", "leak-denylist.local.txt"), "term-a\n");
+		const here = path.join(root, "wt-scripts"); // a script dir with no local copy, as in a worktree
+		mkdirSync(here, { recursive: true });
+		assert.equal(resolveDenylist(root, here), path.join(root, "scripts", "leak-denylist.local.txt"));
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("resolveDenylist: a git checkout with no list anywhere is null", () => {
+	const root = mkdtempSync(path.join(TMP_ROOT, "deny-empty-"));
+	try {
+		runGit(["init", "-q"], root);
+		const here = path.join(root, "scripts"); // no leak-denylist.local.txt in the checkout
+		mkdirSync(here, { recursive: true });
+		assert.equal(resolveDenylist(root, here), null);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+// ---- the tracked sweep covers every tracked file except named fixtures ----------------------
+test("isCoveredByDirs: scan dirs and root docs are covered; scripts, src code and configs are not", () => {
+	assert.equal(isCoveredByDirs("public/images/x.webp"), true);
+	assert.equal(isCoveredByDirs("src/content/posts/a/index.mdx"), true);
+	assert.equal(isCoveredByDirs("src/data/research.json"), true);
+	assert.equal(isCoveredByDirs("src/standalone/research/x/meta.json"), true);
+	assert.equal(isCoveredByDirs("docs/site/records/work.md"), true);
+	assert.equal(isCoveredByDirs("CLAUDE.md"), true);
+	assert.equal(isCoveredByDirs("LICENSE"), true);
+	assert.equal(isCoveredByDirs("scripts/check-external-links.mjs"), false);
+	assert.equal(isCoveredByDirs("src/components/Search.svelte"), false);
+	assert.equal(isCoveredByDirs(".github/workflows/presubmit.yml"), false);
+	assert.equal(isCoveredByDirs("astro.config.mjs"), false);
+});
+
+test("trackedScanTargets: yields the uncovered, non-fixture tracked files of a checkout", () => {
+	const root = mkdtempSync(path.join(TMP_ROOT, "tracked-"));
+	try {
+		runGit(["init", "-q"], root);
+		const files = {
+			"scripts/foo.mjs": "x", // scanned
+			"scripts/check-public-leaks.mjs": "x", // named fixture
+			"pnpm-lock.yaml": "x", // named fixture
+			"public/index.html": "x", // covered dir
+			"CLAUDE.md": "x", // root doc
+			"src/components/A.astro": "x", // scanned (the rest of src/)
+			"src/content/posts/a/index.mdx": "x", // covered dir
+			".github/workflows/presubmit.yml": "x", // scanned
+		};
+		for (const [rel, body] of Object.entries(files)) {
+			const f = path.join(root, rel);
+			mkdirSync(path.dirname(f), { recursive: true });
+			writeFileSync(f, body);
+		}
+		runGit(["add", "-A"], root);
+		assert.deepEqual(trackedScanTargets(root).sort(), [".github/workflows/presubmit.yml", "scripts/foo.mjs", "src/components/A.astro"]);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("no named fixture is already covered by the directory scan", () => {
+	// An exclusion for a path the directory scan already handles would be dead weight; this keeps the
+	// fixture list honest.
+	for (const rel of NAMED_FIXTURES) assert.equal(isCoveredByDirs(rel), false, `${rel} is already covered`);
 });

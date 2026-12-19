@@ -100,8 +100,8 @@ const kokoroOrtBase = import.meta.env.PUBLIC_KOKORO_ORT_BASE ?? url("/tts/vendor
 			<h2 id="listen-consent-title">Download a neural voice?</h2>
 			<p>The model comes from Hugging Face, is downloaded once and cached in your browser, and runs on your device. Nothing you read is uploaded. Downloads include the voice runtime and pronunciation list.</p>
 			<ul class="listen-variants">
-				<li><strong>Fast: GPU</strong>, about 355 MB. Uses WebGPU; runs faster than real time.</li>
-				<li><strong>Light: CPU</strong>, about 115 MB. Works without WebGPU; may pause between sentences.</li>
+				<li data-variant-note="fp32"><strong>Fast: GPU</strong>, about 355 MB. Uses WebGPU; runs faster than real time.</li>
+				<li data-variant-note="q8f16"><strong>Light: CPU</strong>, about 115 MB. Works without WebGPU; may pause between sentences.</li>
 			</ul>
 			<p>Nothing downloads until you choose. Cancel, and Play asks again next time.</p>
 			<p class="listen-credit">Speech by Kokoro-82M (hexgrad, Apache-2.0), ONNX export by onnx-community. Training data includes Koniwa (CC BY 3.0) and SIWIS (CC BY 4.0).</p>
@@ -308,6 +308,11 @@ const kokoroOrtBase = import.meta.env.PUBLIC_KOKORO_ORT_BASE ?? url("/tts/vendor
 		margin: 0;
 		font-size: 0.8125rem;
 		opacity: 0.75;
+	}
+	/* The status line (e.g. "Nothing downloaded. Press play to choose again.") lines up with the Voice row
+	   below it (the panel's 0.75rem side padding) instead of sitting flush against the card edge. */
+	.listen-status {
+		padding: 0 0.75rem 0.375rem;
 	}
 	.listen-status:empty {
 		display: none;

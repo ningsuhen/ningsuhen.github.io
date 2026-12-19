@@ -5,15 +5,17 @@
 // - 404 page: dist/404.html exists and has a <title> and an <html> root.
 // - rss.xml:  dist/rss.xml exists, is well-formed (root element, balanced tags), and its items carry
 //   a <link>, <title> and <pubDate>.
-// - external links: every off-site href in the built pages resolves. A HEAD request is tried first and a
-//   GET on 405 (some servers reject HEAD). 404/5xx are "broken"; 403/429 are "blocked" (bot throttling,
-//   not necessarily dead); a network error is "unreachable".
+// - external links: every off-site href in the built pages resolves. Each distinct full URL (query kept,
+//   fragment dropped) is probed with HEAD; a non-2xx, a 405 or a network error is confirmed with one GET
+//   retry (servers reject or flake on HEAD), and the final attempt decides: 2xx "ok", 403/429 "blocked"
+//   (bot throttling, reported but not failed), any other non-2xx "broken", a network error "unreachable".
 //
 // Exit 0 if clean, 1 if anything is broken. --no-network skips the link check (404 + rss only) so the
 // deterministic part can run in the PR gate; the network part runs on the weekly schedule, where flakes
 // are acceptable.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
 const JSON_OUT = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
@@ -52,6 +54,16 @@ const ALLOWLIST = [
 ];
 const allowReason = (key) => ALLOWLIST.find((a) => key.startsWith(a.prefix))?.reason;
 const allowedSkipped = new Set(); // allowlisted links skipped this run (reported, not probed)
+
+// Endpoints their owner has retired: the server answers 410 and names a successor. Matched as a prefix
+// of the href and checked without the network, so the PR gate refuses a re-export that brings a dead
+// link back (the weekly sweep only sees it after it is live).
+const RETIRED = [
+	{
+		prefix: "https://clob.polymarket.com/prices-history",
+		use: "https://data-api.polymarket.com/v2/prices-history?token_id=<id>&interval=max&bucket_seconds=86400",
+	},
+];
 
 function htmlFiles(dir) {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -119,6 +131,28 @@ function checkRss() {
 	return { ok: problems.length === 0, problems, items };
 }
 
+// ---- retired endpoints (no network) ----------------------------------------------------------------
+const urlPathOf = (file) => {
+	const rel = path.relative(DIST, file).split(path.sep).join("/");
+	return rel.endsWith("index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
+};
+
+function checkRetired() {
+	const problems = [];
+	for (const file of htmlFiles(DIST)) {
+		const html = readFileSync(file, "utf8").replace(INERT, "");
+		const counts = new Map();
+		for (const m of html.matchAll(ATTR)) {
+			const raw = (m[3] ?? m[4] ?? "").trim();
+			const hit = RETIRED.find((r) => raw.startsWith(r.prefix));
+			if (hit) counts.set(hit, (counts.get(hit) ?? 0) + 1);
+		}
+		for (const [hit, n] of counts)
+			problems.push(`${urlPathOf(file)} has ${n} link(s) to the retired ${hit.prefix}; use ${hit.use}`);
+	}
+	return { ok: problems.length === 0, problems };
+}
+
 // ---- external links --------------------------------------------------------------------------------
 function externalTargets(html) {
 	html = html.replace(INERT, "");
@@ -138,23 +172,40 @@ function externalTargets(html) {
 			allowedSkipped.add(key);
 			continue;
 		}
-		out.add(key); // dedupe: the same host+path is one link to check
+		url.hash = ""; // the fragment is never sent: links differing only in it are one probe
+		out.add(url.href); // dedupe: the same full URL (query kept) is one link to check
 	}
 	return [...out];
 }
 
+// The verdict for a final status: 2xx ok; 403/429 blocked (bot throttling — reported, not failed);
+// every other non-2xx broken (a reader hitting it lands on an error page, whatever the code says).
+function classify(status) {
+	if (status >= 200 && status < 300) return "ok";
+	if (status === 403 || status === 429) return "blocked";
+	return "broken";
+}
+
 async function probe(url) {
 	const opts = { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) };
+	let res = null;
+	let failed = null;
 	try {
-		let res = await fetch(url, { ...opts, method: "HEAD" });
-		if (res.status === 405) res = await fetch(url, { ...opts, method: "GET" }); // HEAD rejected
-		res.body?.cancel(); // don't download
-		if (res.status >= 500 || res.status === 404 || res.status === 410) return { url, status: res.status, kind: "broken" };
-		if (res.status === 403 || res.status === 429) return { url, status: res.status, kind: "blocked" };
-		return { url, status: res.status, kind: "ok" };
+		res = await fetch(url, { ...opts, method: "HEAD" });
 	} catch (e) {
-		return { url, status: null, kind: "unreachable", error: e.name };
+		failed = e;
 	}
+	// Confirm before reporting: a HEAD rejection (405), any non-2xx or a network error gets one GET
+	// retry, and the GET result is final. A 2xx HEAD needs no retry.
+	if (failed || !res || res.status === 405 || classify(res.status) !== "ok") {
+		try {
+			res = await fetch(url, { ...opts, method: "GET" });
+		} catch (e) {
+			return { url, status: null, kind: "unreachable", error: e.name };
+		}
+	}
+	res.body?.cancel(); // don't download
+	return { url, status: res.status, kind: classify(res.status) };
 }
 
 async function checkLinks(urls) {
@@ -170,68 +221,74 @@ async function checkLinks(urls) {
 	return results;
 }
 
-// ---- run -------------------------------------------------------------------------------------------
-const notFound = [];
-if (!existsSync(DIST)) notFound.push(`no such dist dir: ${DIST}`);
+// ---- run (only when executed directly; the fixture tests import the functions above) ---------------
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+	const notFound = [];
+	if (!existsSync(DIST)) notFound.push(`no such dist dir: ${DIST}`);
 
-const r404 = notFound.length ? { ok: false, problems: notFound } : check404();
-const rRss = notFound.length ? { ok: false, problems: notFound } : checkRss();
+	const r404 = notFound.length ? { ok: false, problems: notFound } : check404();
+	const rRss = notFound.length ? { ok: false, problems: notFound } : checkRss();
+	const rRetired = notFound.length ? { ok: false, problems: notFound } : checkRetired();
 
-let links = null;
-if (!NO_NETWORK && !notFound.length) {
-	// url -> the pages that link to it (so the weekly issue can say where each broken link lives).
-	const sources = new Map();
-	const pages = htmlFiles(DIST).map((file) => {
-		const rel = path.relative(DIST, file).split(path.sep).join("/");
-		const urlPath = rel.endsWith("index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
-		return { file, urlPath };
-	});
-	for (const { file, urlPath } of pages)
-		for (const u of externalTargets(readFileSync(file, "utf8"))) {
-			if (!sources.has(u)) sources.set(u, new Set());
-			sources.get(u).add(urlPath);
-		}
-	const urls = [...sources.keys()];
-	console.log(`checking ${urls.length} external link(s) across ${pages.length} page(s)…`);
-	const results = await checkLinks(urls);
-	for (const r of results) r.pages = [...(sources.get(r.url) ?? [])].sort();
-	links = {
-		total: urls.length,
-		allowed: allowedSkipped.size,
-		broken: results.filter((r) => r.kind === "broken"),
-		blocked: results.filter((r) => r.kind === "blocked"),
-		unreachable: results.filter((r) => r.kind === "unreachable"),
+	let links = null;
+	if (!NO_NETWORK && !notFound.length) {
+		// url -> the pages that link to it (so the weekly issue can say where each broken link lives).
+		const sources = new Map();
+		const pages = htmlFiles(DIST).map((file) => ({ file, urlPath: urlPathOf(file) }));
+		for (const { file, urlPath } of pages)
+			for (const u of externalTargets(readFileSync(file, "utf8"))) {
+				if (!sources.has(u)) sources.set(u, new Set());
+				sources.get(u).add(urlPath);
+			}
+		const urls = [...sources.keys()];
+		console.log(`checking ${urls.length} external link(s) across ${pages.length} page(s)…`);
+		const results = await checkLinks(urls);
+		for (const r of results) r.pages = [...(sources.get(r.url) ?? [])].sort();
+		links = {
+			total: urls.length,
+			allowed: allowedSkipped.size,
+			broken: results.filter((r) => r.kind === "broken"),
+			blocked: results.filter((r) => r.kind === "blocked"),
+			unreachable: results.filter((r) => r.kind === "unreachable"),
+		};
+	}
+
+	const report = {
+		checkedAt: new Date().toISOString(),
+		f404: r404,
+		fRss: rRss,
+		fRetired: rRetired,
+		links,
 	};
+
+	const brokenCount =
+		(r404.problems.length ? 1 : 0) +
+		(rRss.problems.length ? 1 : 0) +
+		rRetired.problems.length +
+		(links ? links.broken.length + links.unreachable.length : 0);
+
+	console.log(`\n404 page: ${r404.ok ? "ok" : "FAILED"}`);
+	for (const p of r404.problems) console.log(`  - ${p}`);
+	console.log(`rss.xml:  ${rRss.ok ? "ok" : "FAILED"}${rRss.items ? ` (${rRss.items} items)` : ""}`);
+	for (const p of rRss.problems) console.log(`  - ${p}`);
+	console.log(`retired:  ${rRetired.ok ? "ok" : "FAILED"}`);
+	for (const p of rRetired.problems) console.log(`  - ${p}`);
+	if (links) {
+		console.log(
+			`links:    ${links.total} checked (${links.allowed} allowlisted) — ${links.broken.length} broken, ${links.blocked.length} blocked, ${links.unreachable.length} unreachable`,
+		);
+		for (const r of [...links.broken, ...links.unreachable])
+			console.log(`  - ${r.kind}: ${r.url} (${r.status ?? r.error}) on ${r.pages.join(", ")}`);
+	}
+
+	if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(report, null, 2));
+
+	if (brokenCount) {
+		console.log(`\nexternal link check FAILED (${brokenCount} problem(s))`);
+		process.exit(1);
+	}
+	console.log("\nexternal link check passed");
 }
 
-const report = {
-	checkedAt: new Date().toISOString(),
-	f404: r404,
-	fRss: rRss,
-	links,
-};
-
-const brokenCount =
-	(r404.problems.length ? 1 : 0) +
-	(rRss.problems.length ? 1 : 0) +
-	(links ? links.broken.length + links.unreachable.length : 0);
-
-console.log(`\n404 page: ${r404.ok ? "ok" : "FAILED"}`);
-for (const p of r404.problems) console.log(`  - ${p}`);
-console.log(`rss.xml:  ${rRss.ok ? "ok" : "FAILED"}${rRss.items ? ` (${rRss.items} items)` : ""}`);
-for (const p of rRss.problems) console.log(`  - ${p}`);
-if (links) {
-	console.log(
-		`links:    ${links.total} checked (${links.allowed} allowlisted) — ${links.broken.length} broken, ${links.blocked.length} blocked, ${links.unreachable.length} unreachable`,
-	);
-	for (const r of [...links.broken, ...links.unreachable])
-		console.log(`  - ${r.kind}: ${r.url} (${r.status ?? r.error}) on ${r.pages.join(", ")}`);
-}
-
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(report, null, 2));
-
-if (brokenCount) {
-	console.log(`\nexternal link check FAILED (${brokenCount} problem(s))`);
-	process.exit(1);
-}
-console.log("\nexternal link check passed");
+export { checkLinks, classify, externalTargets, probe };

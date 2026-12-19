@@ -30,7 +30,7 @@ const CSS_BUDGET = 80_000; // bytes of inline <style> per page; over this is a w
 const RULES = {
 	"head-order": "charset then viewport are the first two head elements",
 	"title-stamp": "title and visible h1 end with · created YYYY-MM-DD · updated YYYY-MM-DD",
-	"css-canonical": "research.css is linked, or inlined verbatim (whitespace-insensitive)",
+	"css-canonical": "rd.css (or the frozen research.css alias) is linked, or inlined verbatim (whitespace-insensitive)",
 	"bundle-fresh": "the shipped design-system bundle (rd.css, research.css alias, manifest.json) equals a fresh build of src/design-system/",
 	"sprite-fresh": "the shipped Lucide sprite (lucide-sprite.svg and each page's inlined block) equals a fresh build of the pages' icon references",
 	"bundle-linked": "the page links the design-system bundle instead of inlining a frozen copy",
@@ -937,4 +937,4 @@ if (failures.length) {
 	console.error(`design-system check FAILED (${failures.length}):\n - ${failures.join("\n - ")}`);
 	process.exit(1);
 }
-console.log(`design-system check passed: ${pages.length} page(s), ${WIDTHS.length} widths x ${THEMES.length} themes + mobile; ${used.size} baselined finding(s).`);
+console.log(`design-system check passed: ${pages.length + shell.length} page(s) (${shell.length} shell, ${pages.length} self-contained), ${WIDTHS.length} widths x ${THEMES.length} themes + mobile; ${used.size} baselined finding(s).`);

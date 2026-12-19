@@ -15,7 +15,7 @@ Seen three times since November. #274 landed with `check` red and was reverted i
 ```yaml
 impact: "high"
 state: "mitigated"
-mitigation: "`scripts/sanitize-embedded.mjs` overwrites matches in embedded gzip+base64 payloads with `x` bytes without moving offsets (#267); `check:leaks` decodes the same payloads and gates the build; the email rule was made linear-time (#275)."
+mitigation: "W-8 (rule tests, `test:leaks-embedded` in CI); `scripts/sanitize-embedded.mjs` overwrites matches in embedded gzip+base64 payloads with `x` bytes without moving offsets (#267); `check:leaks` decodes the same payloads and gates the build; the email rule was made linear-time (#275)."
 rollback: "fix the payload and redeploy; nothing merged during the outage was live"
 ```
 
@@ -26,7 +26,7 @@ Deploy to GitHub Pages failed on every master push from 2026-11-08 until #267, b
 ```yaml
 likelihood: "low"
 state: "closed"
-mitigation: "`src/standalone/**` is excluded from the image glob in `ImageWrapper.astro` (#291); `StandaloneShell` reads `page.css` from disk."
+mitigation: "W-2; `src/standalone/**` is excluded from the image glob in `ImageWrapper.astro` (#291); `StandaloneShell` reads `page.css` from disk."
 rollback: "none needed"
 ```
 
@@ -37,7 +37,7 @@ rollback: "none needed"
 ```yaml
 likelihood: "low"
 state: "closed"
-mitigation: "`cancel-in-progress` is true only for `pull_request` events in `presubmit.yml`; `visual-baseline.yml` and `pr-conflicts.yml` never cancel (#292)."
+mitigation: "D-6: `cancel-in-progress` is true only for `pull_request` events in `presubmit.yml` and `pr-conflicts.yml` (W-60); `visual-baseline.yml` never cancels (#292)."
 rollback: "none needed"
 ```
 

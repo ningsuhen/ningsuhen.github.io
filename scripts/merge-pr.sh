@@ -72,7 +72,7 @@ case "$state_check $state_leaks" in
 		head="$(gh pr view "$PR" --json headRefOid --jq .headRefOid 2>/dev/null)"
 		echo "merge-pr: checks still running — arming auto-merge on head $head (merges once check + gitleaks are green)"
 		echo "merge-pr: if you push to the branch now, first run: gh pr merge $PR --disable-auto"
-		gh pr merge "$PR" --auto --squash
+		gh pr merge "$PR" --auto --merge
 		exit 0
 		;;
 esac
@@ -82,5 +82,5 @@ if [ "$state_check" != "pass" ] || [ "$state_leaks" != "pass" ]; then
 	fail "checks are not both green (check=$state_check gitleaks=$state_leaks)"
 fi
 
-gh pr merge "$PR" --squash
+gh pr merge "$PR" --merge
 sh "$(dirname "$0")/sync-dev-next.sh"

@@ -1,8 +1,12 @@
 // Public-leak guard. Scans what the site publishes (dist/, public/, src/content/, src/data/, src/standalone/) and the
 // public docs for local paths, machine and host names, personal contact details, secrets, `../` links
 // that escape the site root, source maps, OS junk files and image metadata.
-// Extra private terms (never committed): scripts/leak-denylist.local.txt, one literal per line.
+// Extra private terms (never committed): scripts/leak-denylist.local.txt, one literal per line. The file is
+// gitignored and lives only in the primary checkout, so it is resolved through the git common dir: a worktree
+// reads the primary checkout's copy. Every tracked text file is scanned (scripts/, .github/, the rest of src/
+// and the root configs included), minus the named fixtures below.
 // Run: pnpm check:leaks (after pnpm build). Scan any export folder: node scripts/check-public-leaks.mjs <dir>
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -11,12 +15,25 @@ import { gunzipSync, inflateSync } from "node:zlib";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const DENYLIST = path.join(HERE, "leak-denylist.local.txt");
 const EMBED_ALLOWLIST = path.join(HERE, "leak-embedded-allowlist.json");
 // src/standalone: page fragments; a Draft one is never built, so dist/ alone would miss it.
 // docs: the SDLC document; never built into the site, but public in the repo and published as an artifact.
 const SCAN_DIRS = ["dist", "public", "src/content", "src/data", "src/standalone", "docs"].map((d) => path.join(ROOT, d));
-const DOC_FILES = ["CLAUDE.md", "README.md", "THIRD_PARTY_LICENSES.md", "LICENSE"].map((f) => path.join(ROOT, f));
+// Relative forms of the tracked scan dirs (dist/ is build output, never tracked) and the root docs: a tracked
+// file under one of these is already covered by the directory scan, so the tracked sweep skips it.
+const SCAN_DIR_RELS = ["public", "src/content", "src/data", "src/standalone", "docs"];
+const DOC_FILE_NAMES = ["CLAUDE.md", "README.md", "THIRD_PARTY_LICENSES.md", "LICENSE"];
+const DOC_FILES = DOC_FILE_NAMES.map((f) => path.join(ROOT, f));
+// Tracked files the sweep skips by name. The checker's own canaries and its test fixtures carry intentional
+// fake leak content; pnpm-lock.yaml is generated third-party metadata (a deprecated package's author address).
+// Scanning them would only ever false-positive, so they are named fixtures, not leaks.
+const NAMED_FIXTURES = new Set([
+	"scripts/check-public-leaks.mjs",
+	"scripts/test-leak-rules.mjs",
+	"scripts/test-leak-embedded.mjs",
+	"scripts/test-draft-pages.mjs",
+	"pnpm-lock.yaml",
+]);
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
 const FONT_EXT = /\.(woff2?|ttf|otf|eot)$/i; // binary glyph data: no text to scan
 
@@ -45,7 +62,10 @@ const RULES = [
 	{ id: "machine-name", re: /\bmac-?mini[\w-]*|\bmacmini\b/gi, docs: true, canary: "mac-mini" },
 	{ id: "internal-host", re: /\b\w+-[\w-]*\.(?:local|lan|corp|internal|ts\.net)\b(?!\.[a-z])|https?:\/\/[\w.-]+\.(?:local|lan|corp|internal|ts\.net)\b(?!\.[a-z])/gi, docs: true, textOnly: true, canary: "https://box.lan/x" },
 	{ id: "loopback-port", re: /\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0):\d{2,5}\b/g, docs: false, textOnly: true, canary: "localhost:3000" },
-	{ id: "private-ip", re: /(?<![\d.])(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?![\d.])/g, docs: true, textOnly: true, canary: "192.168.1.20" },
+	// RFC 1918, CGNAT/Tailscale (100.64/10), IPv4 link-local (169.254/16), and the IPv6 private
+	// ranges: ULA (fc00/7) and link-local (fe80/10). The IPv6 arm matches the first hextet only when
+	// it carries one of these prefixes and a colon follows, so public addresses (2001:…, 2…) never hit.
+	{ id: "private-ip", re: /(?<![\d.])(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})(?![\d.])|(?<![0-9a-f:])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/gi, docs: true, textOnly: true, canary: "192.168.1.20" },
 	{
 		id: "secret",
 		re: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:ant|proj)-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[A-Za-z0-9-]{10,}|hf_[A-Za-z0-9]{30,})\b|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][^"'\s]{12,}["']/gi,
@@ -214,7 +234,7 @@ function scanLines(text, file, { docs, binary, redactAll }) {
 	const problems = [];
 	const lines = text.split("\n");
 	const rules = RULES.filter((r) => (!docs || r.docs) && (!binary || !r.textOnly));
-	const denylist = readDenylist();
+	const { terms: denylist } = readDenylist();
 	lines.forEach((line, i) => {
 		for (const rule of rules) {
 			for (const m of hitsIn(rule, line, file)) {
@@ -318,14 +338,58 @@ function embedAllowlistState() {
 	return { allowedPayloads, warnings };
 }
 
-/** Optional private terms, lower-cased. Missing file means none. */
+/**
+ * The private-term file. It is gitignored and exists only in the primary checkout, so a worktree's script
+ * directory has no copy: resolve it through the git common dir (the primary checkout is the parent of the
+ * common .git dir). Returns the path, or null when there is no list anywhere.
+ */
+function resolveDenylist(root = ROOT, here = HERE) {
+	const local = path.join(here, "leak-denylist.local.txt");
+	if (existsSync(local)) return local;
+	try {
+		const common = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+		if (!common) return null;
+		const primary = path.join(path.dirname(path.resolve(root, common)), "scripts", "leak-denylist.local.txt");
+		if (existsSync(primary)) return primary;
+	} catch {
+		// Not a git checkout, or git is unavailable: fall through to "no list".
+	}
+	return null;
+}
+
+/** Optional private terms, lower-cased, plus the file they came from. Resolved once per process. */
+let denylistCache;
 function readDenylist() {
-	if (!existsSync(DENYLIST)) return [];
-	return readFileSync(DENYLIST, "utf8")
-		.split("\n")
-		.map((l) => l.trim())
-		.filter((l) => l && !l.startsWith("#"))
-		.map((l) => l.toLowerCase());
+	if (denylistCache !== undefined) return denylistCache;
+	const file = resolveDenylist();
+	const terms = file
+		? readFileSync(file, "utf8")
+				.split("\n")
+				.map((l) => l.trim())
+				.filter((l) => l && !l.startsWith("#"))
+				.map((l) => l.toLowerCase())
+		: [];
+	denylistCache = { file, terms };
+	return denylistCache;
+}
+
+/** True for a tracked path the directory scan already covers (a scan dir or a root doc). */
+const isCoveredByDirs = (rel) => SCAN_DIR_RELS.some((p) => rel === p || rel.startsWith(`${p}/`)) || DOC_FILE_NAMES.includes(rel);
+
+/**
+ * The tracked files the sweep adds on top of the directory scan: everything git tracks that is not already
+ * covered and not a named fixture. Scanned in docs mode — the worktree-path and loopback-port rules describe
+ * the published site, and source files legitimately name the dev port and the worktree folder. Returns
+ * repo-relative paths; empty when git is unavailable (the directory scan still runs).
+ */
+function trackedScanTargets(root = ROOT) {
+	let tracked;
+	try {
+		tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\0");
+	} catch {
+		return [];
+	}
+	return tracked.map((l) => l.trim()).filter((rel) => rel && !isCoveredByDirs(rel) && !NAMED_FIXTURES.has(rel));
 }
 
 // Gitignored build output of an SDLC document (docs/<name>/dist, from `arta sdlc build`): never committed or shipped,
@@ -366,6 +430,11 @@ function main() {
 		}
 		for (const dir of SCAN_DIRS.filter((d) => existsSync(d))) targets.push({ dir, root: dir, docs: false });
 		for (const file of DOC_FILES.filter((f) => existsSync(f))) targets.push({ dir: file, root: ROOT, docs: true, file });
+		// Tracked files the directory scan does not cover (scripts/, .github/, the rest of src/, root configs).
+		for (const rel of trackedScanTargets()) {
+			const file = path.join(ROOT, rel);
+			if (existsSync(file)) targets.push({ dir: file, root: ROOT, docs: true, file });
+		}
 	}
 	const { allowedPayloads, warnings: embedWarnings } = embedAllowlistState();
 	const found = [];
@@ -391,10 +460,12 @@ function main() {
 		if (found.some((p) => p.embedded)) console.log("Embedded payload findings (a wasm or bundle in base64): node scripts/sanitize-embedded.mjs <file> replaces them in place with same-length generic text; still ask the exporting project to fix its build.");
 		process.exit(1);
 	}
-	console.log(`PASS: ${scanned} file(s) clean (${existsSync(DENYLIST) ? "denylist applied" : "no local denylist"}${allowedPayloads.size ? `, ${allowedPayloads.size} embedded payload exception(s) active` : ""}).`);
+	const { file: denylistFile, terms: denyTerms } = readDenylist();
+	const denyStatus = denylistFile ? `denylist applied (${denyTerms.length} term${denyTerms.length === 1 ? "" : "s"})` : "no local denylist";
+	console.log(`PASS: ${scanned} file(s) clean (${denyStatus}${allowedPayloads.size ? `, ${allowedPayloads.size} embedded payload exception(s) active` : ""}).`);
 }
 
 // Run only when invoked directly, so the decoder can be imported by the unit test without scanning the repo.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
-export { decodePayload, scanEmbedded, scanLines, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES };
+export { decodePayload, scanEmbedded, scanLines, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES, resolveDenylist, readDenylist, trackedScanTargets, isCoveredByDirs, NAMED_FIXTURES };
