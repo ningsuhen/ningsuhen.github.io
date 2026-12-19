@@ -534,6 +534,22 @@ where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm audit reports none, or each remaining one is named in a decision record with why; pnpm build and check:standalone pass"
 ```
 
+## W-54 Repoint the 24 retired Polymarket price-history links on the AI economy report
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-8"]
+where: "src/standalone/research/ai-economy/body.html, scripts/check-external-links.mjs"
+agent: "claude"
+done_when: "No clob.polymarket.com/prices-history link is left in src/ or public/, and scripts/check-external-links.mjs (network run on a fresh build) lists 0 broken links"
+verify: ["! rg -q 'clob\\.polymarket\\.com/prices-history' src public", "pnpm -s test:links"]
+tags: ["bug"]
+repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/prices-history prints 410"
+```
+
+The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor.
+
 ## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
 
 ```yaml
