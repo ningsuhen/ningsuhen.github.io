@@ -716,6 +716,19 @@ draft: true
 
 Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
 
+## W-71 pnpm audit: two new semver ReDoS advisories, patched within range
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: "package.json, pnpm-lock.yaml, docs/site/records/decisions.md"
+done_when: "pnpm audit lists no semver advisory; pnpm build passes; D-12's count matches what pnpm audit still reports"
+verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name==\"semver\")] | length')\" = 0"]
+```
+
+Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
+
 ## W-72 Card data has no schema check: a status typo ships a Draft page
 
 ```yaml
