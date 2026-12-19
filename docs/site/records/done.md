@@ -646,6 +646,21 @@ verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", 
 
 Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
 
+## W-64 Research and Ideas cards disagree with the pages they open
+
+```yaml
+size: "M"
+priority: "medium"
+needs: ["W-72"]
+covers: ["R-3"]
+where: "src/data/research.json, src/data/ideas.json, src/data/playground.json, src/components/EntryCards.astro, src/standalone/*/*/meta.json"
+done_when: "Card title, dates and summary come from the page's meta.json, or a CI check fails when they differ; card and page use the same word for the first date"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
+draft: true
+```
+
+Severity: major (wrong facts on a listing page). Found in the 2026-12-18 end-to-end pass on a fresh build of integration. The card lists copy each page's facts by hand and have drifted: Brev Tree Benchmark card says updated 2026-10-24, its page 2026-11-14; AI Boom Trajectories card 2026-10-24, page 2026-11-21; the decentralized-office idea card is titled "Office tools where the cloud cannot read your files" and started 2026-10-25, its page "Decentralized email and office tools, instead of Google Workspace", created 2026-10-24. The spark-x2-6-4b card and page say "We ran ... collapses to 12%" where the post says "I ran ... drops to 12%". Fix at the source: one copy of the facts (meta.json), not a per-card patch. Repro: compare each entry of `src/data/*.json` with `src/standalone/<kind>/<slug>/meta.json`.
+
 ## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
 
 ```yaml

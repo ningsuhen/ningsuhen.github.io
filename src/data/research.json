@@ -28,7 +28,7 @@
     },
     {
       "title": "LPM: a small model as a function call, performance and results so far",
-      "summary": "Measured results from the first three milestones of LPM, a Rust engine that runs a small language model on the GPU through one WGSL source, on native Metal and in Chrome WebGPU, with every number labelled by model, machine, target and load, plus the eight lessons that cost time getting there.",
+      "summary": "LPM is a Rust engine that runs a small language model on the GPU as a primitive you call from a program. Its WGSL shaders run unchanged on native Metal and in Chrome WebGPU. This page reports what I measured in the first three milestones, the eight lessons that cost time getting there, and which numbers were taken on a busy machine.",
       "href": "/research/lpm-model-as-a-function-call-results/",
       "post": "/posts/lpm-model-as-a-function-call-results/",
       "started": "2026-10-26",
@@ -40,7 +40,7 @@
     },
     {
       "title": "AI video for technical YouTube: options, quality and cost",
-      "summary": "A comparison of the current talking-head, slide, B-roll and voice tools for technical YouTube videos, with three pipelines and a cost model for a 10-minute video.",
+      "summary": "How to make technical YouTube videos with a talking head, slide-style explainers and some AI-generated footage, using a voice-synthesis API. Every price below was read on the vendor's own page on 2026-10-25. No output quality was measured for this report.",
       "href": "/research/ai-video-for-technical-youtube/",
       "post": "/posts/ai-video-for-technical-youtube/",
       "started": "2026-10-25",
@@ -54,11 +54,11 @@
     },
     {
       "title": "Brev Tree Benchmark",
-      "summary": "Can a small model plus a tree or router match a 27B LLM on accuracy without losing speed? 77 and 196 intents (Banking77, CLINC150), a ledger of 153 hypotheses, and what survived: a three-stage chain at 93.3% accuracy and a 49 ms mean per query.",
+      "summary": "Can a decision tree hold the knowledge, so a 400M encoder that reads only the criteria on its path matches a 27B model given a short instruction, without its latency? laya walks the tree on an RTX 4060; Qwen3.8-27B answers through a shared model gateway.",
       "href": "/research/brev-tree-benchmark/",
       "post": "/posts/brev-tree-benchmark/",
       "started": "2026-10-16",
-      "updated": "2026-10-24",
+      "updated": "2026-11-14",
       "status": "Live",
       "tags": [
         "AI",
@@ -68,11 +68,11 @@
     },
     {
       "title": "AI Boom Trajectories",
-      "summary": "A stock-flow-consistent simulation of the US economy with an AI investment boom in it. 10,000 exported paths out of 50,000 simulated: odds of recession, market drawdowns and AI-lab distress out to 2031, checked against what markets and forecasters say.",
+      "summary": "Across the exported 10,000 paths, the model puts recession odds at 24% within 12 months, 45% within 24 months and 81% within 60 months.",
       "href": "/research/ai-economy/",
       "post": "/posts/ai-boom-trajectories/",
       "started": "2026-10-17",
-      "updated": "2026-10-24",
+      "updated": "2026-11-21",
       "status": "Live",
       "tags": [
         "AI",

@@ -66,6 +66,39 @@ export function entryProblems(item, root, label) {
 	return problems.map((p) => `${label}: ${p}`);
 }
 
+/**
+ * W-64: a card's title, dates and summary must agree with the standalone page it opens
+ * (src/standalone/<kind>/<slug>/meta.json). The listings hand-copy these facts and they drift: a stale `updated`,
+ * a reworded title, a summary that no longer matches the page. meta.json is the source of truth — the card copies
+ * it, and this check fails when a copy differs. Entries whose href is a post, a legacy public page, or absent have
+ * no fragment meta.json to compare and are skipped; a field the card leaves optional (`updated`) or meta.json
+ * leaves out (check:export requires it) is not compared.
+ */
+export function metaConsistencyProblems(item, root, label) {
+	if (!item || typeof item !== "object" || typeof item.href !== "string") return [];
+	const m = item.href.match(PAGE_RE);
+	if (!m || m[1] === "posts") return [];
+	const metaFile = path.join(root, "src/standalone", KIND[m[1]], m[2], "meta.json");
+	if (!existsSync(metaFile)) return [];
+	let meta;
+	try {
+		meta = JSON.parse(readFileSync(metaFile, "utf8"));
+	} catch {
+		return []; // a malformed meta.json is check:export's job to report
+	}
+	const problems = [];
+	const same = (field, cardValue, metaValue) => {
+		if (cardValue === undefined || metaValue === undefined) return;
+		if (cardValue !== metaValue)
+			problems.push(`\`${field}\` "${cardValue}" disagrees with the page's meta.json ("${metaValue}"); update the card to match the page`);
+	};
+	same("title", item.title, meta.title);
+	same("started", item.started, meta.created);
+	same("updated", item.updated, meta.updated);
+	same("summary", item.summary, meta.summary);
+	return problems.map((p) => `${label}: ${p}`);
+}
+
 /** Every card-data problem under `root` (default: the repo root); `count` is the entries scanned. */
 export function cardDataProblems(root = path.resolve(".")) {
 	const failures = [];
@@ -85,7 +118,9 @@ export function cardDataProblems(root = path.resolve(".")) {
 		}
 		for (const [i, item] of data.items.entries()) {
 			count++;
-			failures.push(...entryProblems(item, root, `${file} items[${i}]${item?.title ? ` "${item.title}"` : ""}`));
+			const lbl = `${file} items[${i}]${item?.title ? ` "${item.title}"` : ""}`;
+			failures.push(...entryProblems(item, root, lbl));
+			failures.push(...metaConsistencyProblems(item, root, lbl));
 		}
 	}
 	return { failures, count };

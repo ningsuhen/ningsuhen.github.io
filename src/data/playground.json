@@ -2,7 +2,7 @@
   "items": [
     {
       "title": "LPM playground",
-      "summary": "Run business classification demos (email triage, support tickets, document sorting, sales leads, a sensitive-text check, and your own) with a small language model on your own GPU, in the browser. Nothing you type is sent anywhere.",
+      "summary": "A small language model that runs on your own graphics card and makes one closed-choice decision per call. A program branches on the answer. Your text is not sent anywhere.",
       "href": "/playground/lpm-playground/",
       "started": "2026-10-26",
       "updated": "2026-10-26",
@@ -13,7 +13,7 @@
     },
     {
       "title": "Voice chat",
-      "summary": "A fully on-device voice conversation in your browser: microphone to VAD to turn detection to ASR to a small LLM to Kokoro speech, with barge-in. Nothing is sent anywhere.",
+      "summary": "A voice conversation that runs entirely on your device: your microphone feeds a voice-activity detector and a turn detector, your words are transcribed, a small language model answers, and Kokoro speaks the answer back. You can interrupt it mid-sentence. Nothing is sent anywhere.",
       "href": "/playground/voice-chat/",
       "started": "2026-10-26",
       "updated": "2026-10-26",
@@ -36,7 +36,7 @@
     },
     {
       "title": "Brev tree traversal",
-      "summary": "Watch a 400M encoder walk a 23-node intent tree on Banking77, node by node, replayed from a recorded run, compare it with flat rules and a 27B model, then time the same encoder on your own GPU in the browser.",
+      "summary": "Pick a customer message and watch a 400M encoder (laya) walk a 23-node, 7-group intent tree on Banking77, one question at a time; see how that walk scores against flat rules and a 27B model, and why it fails when it does. Then time the same encoder on your own GPU, in this browser.",
       "href": "/playground/brev-tree-traversal/",
       "post": "/posts/brev-tree-traversal/",
       "started": "2026-10-24",
