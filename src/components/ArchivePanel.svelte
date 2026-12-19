@@ -36,6 +36,15 @@ interface Group {
 let groups: Group[] = [];
 let loaded = false;
 
+// Names the active filter (W-66): a filtered archive otherwise looks like the full one with fewer rows.
+const filterLabel = [
+	tags.length ? `tagged ${formatTag(tags)}` : "",
+	categories.length ? `in ${categories.join(", ")}` : "",
+	uncategorized ? "with no category" : "",
+]
+	.filter(Boolean)
+	.join(", ");
+
 function formatTag(tagList: string[]) {
 	return tagList.map((t) => `#${t}`).join(" ");
 }
@@ -86,6 +95,9 @@ onMount(async () => {
 </script>
 
 <div class="card-base px-8 py-6">
+    {#if loaded && filterLabel && groups.length > 0}
+        <p class="mb-2 text-75" data-archive-filter>Posts {filterLabel}. <a href={url("/archive/")} class="link text-[var(--btn-content)]">Show all posts</a></p>
+    {/if}
     {#each groups as group}
         <div>
             <div class="flex flex-row w-full items-center h-[3.75rem]">
@@ -116,7 +128,7 @@ onMount(async () => {
                         </div>
 
                         <!-- dot and line -->
-                        <div class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center">
+                        <div class="w-[15%] md:w-[10%] relative dash-line self-stretch flex items-center">
                             <div
                                     class="transition-all mx-auto w-1 h-1 rounded group-hover:h-5
                        bg-[oklch(0.5_0.05_var(--hue))] group-hover:bg-[var(--primary)]
@@ -131,7 +143,7 @@ onMount(async () => {
                         <div
                                 class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
                      group-hover:translate-x-1 transition-all group-hover:text-[var(--btn-content)]
-                     text-75 pr-8 break-words"
+                     text-75 pr-8 py-2 break-words"
                         >
                             {post.data.title}
                         </div>
