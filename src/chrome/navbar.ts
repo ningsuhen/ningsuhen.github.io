@@ -1,14 +1,12 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { navBarConfig, siteConfig } from "../config";
 import { LinkPreset } from "../types/config";
 import { esc } from "./util";
 
-// Same Roboto Bold the main site ships, inlined so link widths (and so positions) match exactly.
-const ROBOTO_700 = readFileSync(path.resolve("node_modules/@fontsource/roboto/files/roboto-latin-700-normal.woff2")).toString("base64");
-const ROBOTO_400 = readFileSync(path.resolve("node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff2")).toString("base64");
-const face = (w: number, b64: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
-const FONT_FACE = face(700, ROBOTO_700) + face(400, ROBOTO_400);
+// The same Roboto the main site ships, served as cached files (public/fonts/) instead of inlined as base64:
+// an inline data: face re-downloads on every page, a file is fetched once and cached site-wide. font-display
+// matches the main site's fontsource faces (swap), so link widths settle to the same metrics.
+const face = (w: number, file: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:swap;src:url(/fonts/${file}) format("woff2")}`;
+const FONT_FACE = face(700, "roboto-latin-700-normal.woff2") + face(400, "roboto-latin-400-normal.woff2");
 
 export const MARKER = "data-site-navbar";
 
