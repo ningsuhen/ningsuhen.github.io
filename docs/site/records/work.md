@@ -1,20 +1,5 @@
 # Work
 
-## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
-
-```yaml
-size: "S"
-priority: "high"
-covers: ["R-14"]
-where: "scripts/sync-dev-next.sh, scripts/test-pre-push.sh, .gitignore"
-done_when: "pnpm sync fast-forwards dev/next to origin/master while untracked tool files sit in the primary checkout, a fixture test proves it, and a master merge triggers the sync"
-verify: ["test \"$(git rev-list --count dev/next..origin/master)\" = 0"]
-tags: ["bug"]
-repro: "git rev-list --count dev/next..origin/master prints 99"
-```
-
-Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves.
-
 ## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
 
 ```yaml

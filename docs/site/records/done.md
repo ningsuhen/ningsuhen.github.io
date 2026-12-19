@@ -565,6 +565,21 @@ repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12
 
 Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
 
+## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-14"]
+where: "scripts/sync-dev-next.sh, scripts/test-pre-push.sh, .gitignore"
+done_when: "pnpm sync fast-forwards dev/next to origin/master while untracked tool files sit in the primary checkout, a fixture test proves it, and a master merge triggers the sync"
+verify: ["test \"$(git rev-list --count dev/next..origin/master)\" = 0"]
+tags: ["bug"]
+repro: "git rev-list --count dev/next..origin/master prints 99"
+```
+
+Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves.
+
 ## W-57 check:leaks: private terms in worktrees, and every tracked file scanned
 
 ```yaml
