@@ -138,5 +138,11 @@
     "postcss-import": "^16.1.1",
     "postcss-nesting": "^13.0.2"
   },
-  "packageManager": "pnpm@10.34.9"
+  "packageManager": "pnpm@10.34.9",
+  "pnpm": {
+    "overrides": {
+      "semver@6": "^6.3.2",
+      "semver@7": "^7.8.6"
+    }
+  }
 }
