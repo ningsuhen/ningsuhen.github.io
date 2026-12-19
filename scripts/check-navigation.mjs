@@ -330,8 +330,8 @@ for (const p of plans) {
 }
 // Archive list (W-66): a wrapped title keeps the row gap, and a tag or category filter names itself with a way out.
 const ROW_TEXT = () =>
-	[...document.querySelectorAll("a.group[aria-label]")].map((a) => {
-		const title = a.querySelector(".break-words");
+	[...document.querySelectorAll("a.group[aria-label]")].filter((a) => a.querySelector(".break-words")).map((a) => {
+		const title = a.querySelector(".break-words"); // an archive row (the profile card's link is a.group too)
 		const range = document.createRange();
 		range.selectNodeContents(title);
 		const r = [...range.getClientRects()];
@@ -344,7 +344,7 @@ for (const vp of VIEWPORTS) {
 	const page = await ctx.newPage();
 	const where = `archive @${vp.width}`;
 	await page.goto(`${base}/archive/`, { waitUntil: "load" });
-	await page.waitForSelector("a.group[aria-label]");
+	await page.waitForSelector("a.group .break-words");
 	const rows = await page.evaluate(ROW_TEXT);
 	checks++;
 	for (let i = 1; i < rows.length; i++)
@@ -354,7 +354,7 @@ for (const vp of VIEWPORTS) {
 	const tag = rows.map((r) => r.tags.match(/#(\S+)/)?.[1]).find(Boolean);
 	for (const query of [tag && `tag=${encodeURIComponent(tag)}`, "category=Research"].filter(Boolean)) {
 		await page.goto(`${base}/archive/?${query}`, { waitUntil: "load" });
-		await page.waitForSelector("a.group[aria-label], .card-base p");
+		await page.waitForSelector("a.group .break-words, [data-archive-filter], .card-base p");
 		const banner = await page.evaluate(BANNER);
 		checks++;
 		const name = decodeURIComponent(query.split("=")[1]);
