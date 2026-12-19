@@ -549,6 +549,21 @@ repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12
 
 Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
 
+## W-57 check:leaks: private terms in worktrees, and every tracked file scanned
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-1"]
+where: "scripts/check-public-leaks.mjs, scripts/test-leak-rules.mjs"
+done_when: "check:leaks in any worktree reads the primary checkout's private term file and prints how many terms it applied; it scans every tracked text file except named fixtures; fixture tests cover both"
+verify: ["pnpm -s test:leaks"]
+tags: ["bug"]
+repro: "pnpm check:leaks in the integration checkout ends with (no local denylist)"
+```
+
+Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. The scan also skips `scripts/`, the rest of `src/`, `.github/`, `.githooks/` and the root config files, all public in the repo. Checked on 2026-12-14 with the list copied into a worktree: the build, every tracked file, PR text and commit messages are clean apart from W-61.
+
 ## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
 
 ```yaml

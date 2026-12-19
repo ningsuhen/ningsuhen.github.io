@@ -31,21 +31,6 @@ repro: "git rev-list --count dev/next..origin/master prints 99"
 
 Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves.
 
-## W-57 check:leaks: private terms in worktrees, and every tracked file scanned
-
-```yaml
-size: "S"
-priority: "high"
-covers: ["R-1"]
-where: "scripts/check-public-leaks.mjs, scripts/test-leak-rules.mjs"
-done_when: "check:leaks in any worktree reads the primary checkout's private term file and prints how many terms it applied; it scans every tracked text file except named fixtures; fixture tests cover both"
-verify: ["pnpm -s test:leaks"]
-tags: ["bug"]
-repro: "pnpm check:leaks in the integration checkout ends with (no local denylist)"
-```
-
-Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. The scan also skips `scripts/`, the rest of `src/`, `.github/`, `.githooks/` and the root config files, all public in the repo. Checked on 2026-12-14 with the list copied into a worktree: the build, every tracked file, PR text and commit messages are clean apart from W-61.
-
 ## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
 
 ```yaml
