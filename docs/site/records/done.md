@@ -742,6 +742,20 @@ verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
 
 feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
 
+## W-74 Blocked localStorage breaks banner offset and hue picker
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-9"]
+where: "src/layouts/Layout.astro, src/utils/setting-utils.ts"
+done_when: "With storage access throwing, the banner offset is set at first paint, the hue picker mounts, and a non-numeric stored hue falls back to the default"
+verify: ["pnpm -s check:navigation"]
+draft: true
+```
+
+Found in code review (browser repro pending; load shed). Theme, navbar, license, doc.js and listen-player wrap storage in try/catch; these two do not. `Layout.astro:139` inline script calls `localStorage.getItem('hue')` first, so a SecurityError (site data blocked) aborts it before `--banner-height-extend` is set: the banner keeps no offset until a resize. `DisplaySettings.svelte` runs `getHue()` at init, so the picker island throws and never mounts. `getHue` also returns NaN for a garbage stored value. Repro: an init script making `localStorage` throw, then load `/`.
+
 ## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
 
 ```yaml
