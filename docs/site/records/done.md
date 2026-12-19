@@ -4,6 +4,8 @@
 
 ```yaml
 phase: "1"
+size: "L"
+priority: "medium"
 where: "public/research/ai-economy/"
 done_when: "The weekly link check lists no Broken links for /research/ai-economy/, and issue #282 is closed."
 verify: ["! rg -q 'openai-light-balance-sheet-ipo-scrutiny|ie_data.xls' public/research/ai-economy/"]
@@ -15,6 +17,8 @@ The weekly external-link check found two 404s on the AI economy report: a TNW ar
 
 ```yaml
 phase: "1"
+size: "L"
+priority: "medium"
 where: "src/layouts/StandaloneShell.astro"
 done_when: "After pnpm build, no Fuwari page carries a fragment's page.css, and no page names a Draft fragment."
 verify: ["pnpm build", "! rg -q 'data-page=' dist/about/index.html"]
@@ -41,6 +45,7 @@ README.md says `pnpm check` is the type check and `pnpm preview` is how to previ
 ```yaml
 phase: "1"
 size: "S"
+priority: "medium"
 where: "CLAUDE.md"
 done_when: "CLAUDE.md's Commands section has one line per check:* script in package.json, saying what it checks, whether CI runs it, and what it needs (a build, Chrome, internet)."
 verify: ["bash -c 'for s in $(jq -r \".scripts|keys[]\" package.json | rg \"^check:\"); do rg -qF \"$s\" CLAUDE.md || { echo \"missing $s\"; exit 1; }; done'"]
@@ -53,6 +58,7 @@ Undocumented today: check:cwv, dates, frontmatter, links, mobile, navigation, re
 ```yaml
 phase: "1"
 size: "M"
+priority: "medium"
 where: "docs/site/records/"
 done_when: "decisions.md has a D record with its PR for each choice in the body (MDX posts, fragments, dev/next, Kokoro, integration PR, CI cancel, Drafts). arta sdlc check passes."
 verify: ["arta sdlc check"]
@@ -65,6 +71,7 @@ The design doc records almost none of the choices the code already embodies. Wri
 ```yaml
 phase: "1"
 size: "S"
+priority: "medium"
 where: "docs/site/records/risks.md"
 done_when: "risks.md has a K record, with likelihood, impact and mitigation, for each live risk since November (admin merges on red, #288/#289) and each other risk the history shows. arta sdlc check passes."
 verify: ["arta sdlc check"]
@@ -77,6 +84,7 @@ Read the merged PRs since 2026-11-01 and the CI history; record risks that still
 ```yaml
 phase: "1"
 size: "M"
+priority: "medium"
 needs: ["W-17", "W-18", "W-25"]
 where: "src/, .github/, scripts/"
 done_when: "Each PR merged from #286 to #292 has a short review note in the work log (arta sdlc log) saying what was read and what was found; each real defect is filed with arta sdlc found, or the note says none."
@@ -116,6 +124,7 @@ CLAUDE.md bans image metadata, but whether check:leaks reads it is unverified. C
 ```yaml
 phase: "1"
 size: "S"
+priority: "medium"
 where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm audit --prod reports no high or critical advisory, or each remaining one is listed in the PR with why it cannot be bumped; the build and every presubmit check stay green."
 verify: ["pnpm build"]
@@ -128,6 +137,7 @@ Patch and minor bumps only; a major bump (Astro, Svelte, Tailwind) becomes its o
 ```yaml
 phase: "1"
 size: "M"
+priority: "medium"
 where: "src/, scripts/"
 done_when: "A dead-code pass (knip or ts-prune, plus rg per hit) lists unused code; no-reference items are removed in one change; pnpm build and pnpm astro check pass."
 verify: ["pnpm astro check", "pnpm build"]
@@ -153,6 +163,7 @@ Several checks (check:frontmatter, check:dates, check:syntax, check:seo, test:vo
 ```yaml
 phase: "1"
 size: "S"
+priority: "medium"
 where: "scripts/design-system-baseline.json"
 done_when: "After pnpm build, check:design-system reports no stale baseline entry; stale entries are deleted; remaining entries are counted per owner, site-owned ones filed with arta sdlc found."
 verify: ["pnpm build", "pnpm check:design-system"]
@@ -165,6 +176,7 @@ CLAUDE.md requires an entry that stops firing to be deleted; nobody has swept th
 ```yaml
 phase: "1"
 size: "M"
+priority: "medium"
 where: "src/"
 done_when: "axe-core over home, a post, /research/, /playground/ and one standalone page reports no serious or critical site-code violation; runs as check:a11y with a test plan in its header."
 verify: ["pnpm build", "pnpm check:a11y"]
@@ -200,6 +212,7 @@ CLAUDE.md: history-only leaks are reported, never rewritten without the owner's 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "docs/site/records/work.md"
 agent: "claude"
 done_when: "W-15 names no local folder, and pnpm check:leaks passes on docs/."
@@ -209,6 +222,7 @@ done_when: "W-15 names no local folder, and pnpm check:leaks passes on docs/."
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/content/posts/"
 agent: "claude"
 done_when: "Each block #287 changed from we or the report to I or my carries an owner confirm marker; pnpm check:markers lists them."
@@ -218,6 +232,7 @@ done_when: "Each block #287 changed from we or the report to I or my carries an 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts/check-public-leaks.mjs"
 agent: "claude"
 done_when: "pnpm check:leaks skips docs/*/dist and passes with the doc built locally."
@@ -227,6 +242,7 @@ done_when: "pnpm check:leaks skips docs/*/dist and passes with the doc built loc
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "package.json, pnpm-lock.yaml"
 agent: "claude"
 done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or the remaining ones are recorded with why; pnpm build passes."
@@ -235,6 +251,8 @@ done_when: "pnpm audit --prod shows no high advisory from tar or extract-zip, or
 ## W-21 D-47: compress the project's agent docs (CLAUDE.md, skills, prompts)
 
 ```yaml
+size: "L"
+priority: "medium"
 where: "CLAUDE.md, .claude/"
 agent: "claude"
 done_when: "Every changed file passes the fleet probe-doc-ab script on haiku and qwen 27b (QWEN_EP=db95); the PR body lists tokens before and after; pnpm check:leaks passes."
@@ -243,6 +261,8 @@ done_when: "Every changed file passes the fleet probe-doc-ab script on haiku and
 ## W-22 pnpm 10 and dependency hygiene: overrides, audit advisories, unused deps
 
 ```yaml
+size: "L"
+priority: "medium"
 where: "package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .github/, scripts/"
 agent: "claude"
 done_when: "packageManager is pnpm 10; pnpm why katex and lodash show the override versions; pnpm audit --prod has no high advisory and each moderate one is fixed or recorded with why; pnpm build passes."
@@ -251,6 +271,8 @@ done_when: "packageManager is pnpm 10; pnpm why katex and lodash show the overri
 ## W-23 Orphan audit: remove unreferenced public/ files; add check:orphans to CI
 
 ```yaml
+size: "L"
+priority: "medium"
 where: "public/, scripts/, package.json"
 agent: "claude"
 done_when: "pnpm check:orphans passes and runs in the verify job; every removed file is listed in the PR body; pnpm build and pnpm check:links pass."
@@ -260,6 +282,7 @@ done_when: "pnpm check:orphans passes and runs in the verify job; every removed 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "CLAUDE.md"
 ```
 
@@ -267,12 +290,15 @@ where: "CLAUDE.md"
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/content/posts/"
 ```
 
 ## W-26 Write the Architecture and Design pages per D-55 once the owner's vision (Q-1) is answered
 
 ```yaml
+size: "L"
+priority: "medium"
 needs: ["Q-1"]
 where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
 done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
@@ -284,6 +310,7 @@ Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vi
 
 ```yaml
 size: "S"
+priority: "medium"
 where: ".github/workflows/presubmit.yml, package.json, scripts/"
 done_when: "decisions.md has one row per check:*/test:* script: run in presubmit.yml, or not run with the reason (needs internet, too slow, local-only). Rows are checked against presubmit.yml with grep, and no workflow file is edited"
 ```
@@ -292,6 +319,7 @@ done_when: "decisions.md has one row per check:*/test:* script: run in presubmit
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/components, src/layouts, src/standalone (not owner content)"
 agent: "claude"
 done_when: "check:a11y reports no serious or critical finding in site code on home, a post, /research/, /playground/ and one standalone page; owner-content findings are filed, not fixed"
@@ -301,6 +329,7 @@ done_when: "check:a11y reports no serious or critical finding in site code on ho
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/layouts, src/styles, src/standalone (not owner content)"
 agent: "claude"
 done_when: "check:mobile reports no horizontal overflow in site code at 375 px on home, a post, /research/, /playground/ and one standalone page"
@@ -310,6 +339,7 @@ done_when: "check:mobile reports no horizontal overflow in site code at 375 px o
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts/"
 agent: "claude"
 done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-system each exit 0 locally; any failure is fixed or recorded in decisions.md with its reason"
@@ -319,6 +349,7 @@ done_when: "test:dates, test:voice, test:drafts, test:markers and test:design-sy
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "scripts/check-public-leaks.mjs, scripts/ (new test file), package.json"
 done_when: "One test file gives check-public-leaks.mjs a fixture per rule and clean fixtures, fake values only (example.com, 192.0.2.x); package.json gets test:leaks running it; presubmit.yml untouched"
 ```
@@ -327,6 +358,7 @@ done_when: "One test file gives check-public-leaks.mjs a fixture per rule and cl
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/components, src/pages, src/layouts, public/design-system (site code only; owner content filed, not fixed)"
 done_when: "pnpm check:a11y exits 0 for site-code violations on home, a post, /research/, /playground/ and one standalone page at 1440 and 375 px, light and dark; any owner-content finding is listed in questions or the item log"
 ```
@@ -335,6 +367,7 @@ done_when: "pnpm check:a11y exits 0 for site-code violations on home, a post, /r
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "public/, scripts/check-orphans*"
 done_when: "pnpm check:orphans reports zero unexplained files; each file kept on purpose is named with why in docs/site/records/decisions.md; unused files removed with git rm; pnpm check:standalone passes"
 ```
@@ -343,6 +376,7 @@ done_when: "pnpm check:orphans reports zero unexplained files; each file kept on
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "scripts/check-mobile.mjs, src/ CSS for pages still overflowing"
 done_when: "pnpm check:mobile lists zero horizontal-overflow pages across public/ HTML and shell-rendered standalone pages; fixes are CSS or markup only, no new dependencies"
 ```
@@ -351,6 +385,7 @@ done_when: "pnpm check:mobile lists zero horizontal-overflow pages across public
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "docs/site/records/decisions.md, .github/workflows/presubmit.yml (read only)"
 done_when: "Each check:* and test:* script not run by presubmit.yml has one decision row saying run in CI (listed as a follow-up needing the workflow scope) or why not (needs internet, too slow, local-only); no workflow file edited"
 ```
@@ -359,6 +394,7 @@ done_when: "Each check:* and test:* script not run by presubmit.yml has one deci
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src"
 agent: "claude"
 done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
@@ -368,6 +404,7 @@ done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src"
 agent: "claude"
 done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those 11 pages at 375px"
@@ -377,6 +414,7 @@ done_when: "check:mobile reports no clipped, tap<24 or text<11 findings on those
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "pages"
 agent: "claude"
 done_when: "rg finds no em dash in docs/site/pages/*.mdx and arta sdlc build prints no em-dash warning"
@@ -386,6 +424,7 @@ done_when: "rg finds no em dash in docs/site/pages/*.mdx and arta sdlc build pri
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts"
 agent: "claude"
 done_when: "each rule id in check-public-leaks.mjs has a passing and a failing fixture in test-leak-rules.mjs, fake values only; pnpm test:leaks passes"
@@ -395,6 +434,7 @@ done_when: "each rule id in check-public-leaks.mjs has a passing and a failing f
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts"
 agent: "claude"
 done_when: "scripts/test-orphans.mjs runs check-orphans.mjs on a temp tree with one orphan and one referenced file: orphan reported, referenced file not; pnpm test:orphans passes; uses fake paths only"
@@ -404,6 +444,7 @@ done_when: "scripts/test-orphans.mjs runs check-orphans.mjs on a temp tree with 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts"
 agent: "claude"
 done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing check and asserts non-zero exit without merging; pnpm test:merge-pr passes"
@@ -413,6 +454,7 @@ done_when: "a test runs merge-pr.sh against a stubbed gh returning a failing che
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts/check-thumbnails.mjs:26-38"
 agent: "claude"
 done_when: "A test file runs problems() on a missing, non-square, oversized and conforming fixture; pnpm test:thumbnails exits 0 and is wired as a script"
@@ -422,6 +464,7 @@ done_when: "A test file runs problems() on a missing, non-square, oversized and 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "scripts"
 agent: "claude"
 done_when: "Q-3 evidence in records/questions.md lists each id as FIXTURE, REAL or ADDRESS, with the rule that matched; no history change; the owner answer stays blank"
@@ -431,6 +474,7 @@ done_when: "Q-3 evidence in records/questions.md lists each id as FIXTURE, REAL 
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/components, src/styles, scripts/check-a11y.mjs"
 agent: "claude"
 done_when: "pnpm check:a11y exits 0 on a fresh build; owner-content findings are filed, not edited"
@@ -440,6 +484,7 @@ done_when: "pnpm check:a11y exits 0 on a fresh build; owner-content findings are
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/pages/rss.xml.ts:43-58 and :133 (md posts render ./img relative); src/utils/content-utils.ts postThumbnailUrl shows image resolution"
 done_when: "a unit test of the URL rewriting passes with no build; after a build rss.xml has no relative src or href"
 ```
@@ -448,6 +493,7 @@ done_when: "a unit test of the URL rewriting passes with no build; after a build
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/scripts/tts/normalize.ts:547 and :746-754; scripts/tts-normalize.test.ts"
 done_when: "pnpm test:tts passes new cases: Version v2.1.3 says version once; (-3%) says minus three percent"
 ```
@@ -456,6 +502,7 @@ done_when: "pnpm test:tts passes new cases: Version v2.1.3 says version once; (-
 
 ```yaml
 size: "M"
+priority: "medium"
 where: "src/scripts/tts/chunk.ts pauses.ts pronounce.ts; new scripts/tts-chunk.test.ts; package.json test:tts"
 done_when: "pnpm test:tts runs the new file and passes, covering budget limits, sentence splitting and per-post override order"
 ```
@@ -464,6 +511,7 @@ done_when: "pnpm test:tts runs the new file and passes, covering budget limits, 
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/components/Search.svelte:45-60 and :158-200"
 done_when: "a browser check presses Escape and finds the panel closed with focus restored; passes on a fresh build"
 ```
@@ -472,6 +520,7 @@ done_when: "a browser check presses Escape and finds the panel closed with focus
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "src/layouts"
 done_when: "a browser check presses Escape and finds both panels closed with focus back on their buttons; passes on a fresh build"
 ```
@@ -480,6 +529,73 @@ done_when: "a browser check presses Escape and finds both panels closed with foc
 
 ```yaml
 size: "S"
+priority: "medium"
 where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm audit reports none, or each remaining one is named in a decision record with why; pnpm build and check:standalone pass"
 ```
+
+## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
+
+```yaml
+size: "M"
+priority: "high"
+covers: ["R-8"]
+where: "scripts/check-external-links.mjs, scripts/check-external-links.test.mjs, scripts/update-link-issue.mjs"
+done_when: "The sweep probes each distinct full URL (query kept), confirms a broken or unreachable result with one GET retry, reports a final non-2xx, and fixture tests cover each rule"
+verify: ["pnpm -s test:links"]
+tags: ["bug"]
+repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12-14 run 1 reported a 404 and run 2 a timeout, on two links that answer 200 to curl"
+```
+
+Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
+
+## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-14"]
+where: "docs/site"
+done_when: "sdlc.yaml says sdlc-template:v3 on integration, arta sdlc check prints no template warning, and K-2, K-3 and K-4 each cite a W- or D-"
+verify: ["rg -q 'sdlc-template:v[3-9]' docs/site/sdlc.yaml"]
+```
+
+Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both.
+
+## W-60 Papercuts: Listen consent copy, PR-conflicts startup, merge wording, warnings
+
+```yaml
+size: "M"
+priority: "low"
+covers: ["R-13", "R-14"]
+where: "src/components/ListenPlayer.astro, .github/workflows, CLAUDE.md, docs/site/records/decisions.md"
+done_when: "Each of the ten findings in the body is fixed or has a decision record saying why not; pnpm build prints no astro-icon warning; a pull_request_target run of PR conflicts starts"
+```
+
+Severity: minor. (1) The Listen consent dialog describes "Light: CPU, about 115 MB" (`ListenPlayer.astro:104`) but its button is hidden while the CPU tier is off (`listen-player.ts:629`). (2) Every `pull_request_target` run of PR conflicts is a startup failure, 12 of 12 since 2026-12-05; the 30-minute schedule does the work. (3) CLAUDE.md and D-5 say master merges by squash; #302 to #309 are merge commits. CLAUDE.md also still asks for the retired PR footer. (4) Each build warns that `src/icons` is missing (astro-icon). (5) Three actions still target Node 20. (6) Without a terminal `pnpm dev:agent` detaches and keeps running; CLAUDE.md does not say to stop it with `pnpm astro dev stop`. (7) `deploy.yml` and `visual-baseline.yml` hold write tokens and use `pnpm/action-setup` by tag, not by commit. (8) The LPM playground fetches its 1.5 GB model from a mutable bucket URL and checks only the size; the Listen engine pins a commit and a SHA-256. (9) `check:design-system` ends with "0 page(s)" though it checks the 12 shell pages: it counts only the `public/` pages. (10) `check:kokoro` printed nothing in 7 minutes on 2026-12-14 with the machine under load: rerun it on an idle machine and make it print progress, so a hang and a slow download differ.
+
+## W-62 Write the requirements the checks already enforce
+
+```yaml
+size: "M"
+priority: "medium"
+covers: ["R-1", "R-2", "R-3", "R-4", "R-5", "R-6", "R-7", "R-8", "R-9", "R-10", "R-11", "R-12", "R-13", "R-14"]
+where: "docs/site"
+done_when: "requirements.mdx is written; each rule CI enforces has an R- record naming its check; every open W- cites its R-; arta sdlc check prints no covers-no-requirement warning for open items"
+verify: ["! rg -q 'status: na' docs/site/pages/requirements.mdx"]
+```
+
+Severity: minor. The document has no requirement, so none of its items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, the voice model and a standalone page's comments load only after a click (a post's comments load when the reader scrolls to them), owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
+
+## W-72 Card data has no schema check: a status typo ships a Draft page
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-2"]
+where: "src/data, scripts/lib/draft-pages.mjs, scripts/check-frontmatter.mjs"
+done_when: "A CI check fails an entry with a status outside Live, Coming soon, Draft, a date that is not a real YYYY-MM-DD, or an href or post that is not an existing page; fixtures cover each"
+draft: true
+```
+
+Severity: major (an unfinished page can go public). 2026-12-18 end-to-end pass. `draftHrefs()` treats only `status` equal to "draft" (any case) as a draft, and nothing validates `src/data/*.json`. Editing the lpm-research entry to `status: "Drafted"`, `started: "2026-13-45"` and an href with no trailing slash drops `/research/lpm-research/` from the draft list, and check:frontmatter, check:export, test:drafts and check:syntax all still pass. The Pages CMS select limits status, but hand and agent edits do not go through it. W-64 covers cards drifting from meta.json, not this.

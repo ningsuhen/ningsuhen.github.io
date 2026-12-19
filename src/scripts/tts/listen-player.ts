@@ -621,12 +621,12 @@ class ListenPlayer extends HTMLElement {
 	private async confirmDownload(): Promise<KokoroVariant | null> {
 		const dialog = this.querySelector<HTMLDialogElement>("[data-consent]");
 		if (!dialog || typeof dialog.showModal !== "function") return null;
-		// The GPU variant is only offered when this browser has a WebGPU adapter.
-		const fast = dialog.querySelector<HTMLButtonElement>("[data-variant=fp32]");
-		if (fast) fast.hidden = (await webGpu()) !== "ready";
-		// The CPU tier stays hidden until it is verified (see ListenPlayer.astro).
-		const light = dialog.querySelector<HTMLButtonElement>("[data-variant=q8f16]");
-		if (light) light.hidden = window.__KOKORO_CPU !== true;
+		// Each variant's button and its line in the list show together. The GPU variant is only offered when this
+		// browser has a WebGPU adapter; the CPU tier stays hidden until it is verified (see ListenPlayer.astro).
+		const offer = (v: KokoroVariant, on: boolean) =>
+			dialog.querySelectorAll<HTMLElement>(`[data-variant=${v}], [data-variant-note=${v}]`).forEach((el) => (el.hidden = !on));
+		offer("fp32", (await webGpu()) === "ready");
+		offer("q8f16", window.__KOKORO_CPU === true);
 		dialog.showModal();
 		return new Promise((resolve) => {
 			dialog.addEventListener(

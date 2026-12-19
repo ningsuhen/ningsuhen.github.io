@@ -1,1 +1,14 @@
 {"item":"W-8","verify":"f1e5f97 on integration: test-leak-rules.mjs 61/61, now run by test:leaks-embedded which presubmit calls; denylist rule has no fixture (fixed private term file) · commit f1e5f97 · verify: `pnpm test:leaks` exit 0 locally","commit":"f1e5f97","at":"2026-12-10T23:03:18Z"}
+{"item":"W-62","verify":"landed cf0366f on integration: requirements.mdx written (no status: na), R-1..R-14 each name the CI check, W-54..W-75 cite them; arta sdlc check shows no covers-no-requirement warning for open items · commit 8591064 · verify: `! rg -q 'status: na' docs/site/pages/requirements.mdx` exit 0 locally","commit":"8591064","at":"2026-12-18T23:30:49Z"}
+{"item":"W-1","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-10","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-11","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-13","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-14","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-2","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-3","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-4","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-5","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-6","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-9","verify":"backfilled from the ledger's done evidence","at":"2026-12-18T23:37:26Z"}
+{"item":"W-58","verify":"landed ff6a4b5: template v3 on integration; K-2 cites W-8, K-3 W-2, K-4 D-6; v5 follows · commit f4195fc · verify: `rg -q 'sdlc-template:v3' docs/site/sdlc.yaml` exit 0 locally","commit":"f4195fc","at":"2026-12-18T23:39:07Z"}
