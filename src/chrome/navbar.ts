@@ -4,9 +4,10 @@ import { esc } from "./util";
 
 // The same Roboto the main site ships, served as cached files (public/fonts/) instead of inlined as base64:
 // an inline data: face re-downloads on every page, a file is fetched once and cached site-wide. font-display
-// matches the main site's fontsource faces (swap), so link widths settle to the same metrics.
-const face = (w: number, file: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:swap;src:url(/fonts/${file}) format("woff2")}`;
-const FONT_FACE = face(700, "roboto-latin-700-normal.woff2") + face(400, "roboto-latin-400-normal.woff2");
+// matches the main site's fontsource faces (swap), so link widths settle to the same metrics. The full /fonts/
+// path is written out (not a template fragment) so check:orphans sees the reference to each file.
+const face = (w: number, url: string) => `@font-face{font-family:"RobotoNav";font-weight:${w};font-display:swap;src:url(${url}) format("woff2")}`;
+const FONT_FACE = face(700, "/fonts/roboto-latin-700-normal.woff2") + face(400, "/fonts/roboto-latin-400-normal.woff2");
 
 export const MARKER = "data-site-navbar";
 
