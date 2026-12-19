@@ -646,6 +646,20 @@ verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", 
 
 Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
 
+## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-2"]
+where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
+done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
+draft: true
+```
+
+Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
+
 ## W-72 Card data has no schema check: a status typo ships a Draft page
 
 ```yaml
