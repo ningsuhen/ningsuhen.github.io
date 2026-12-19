@@ -48,6 +48,10 @@ const CAUGHT = [
 	["private-ip", "connect to 192.168.1.20"],
 	["private-ip", "connect to 10.0.0.7"],
 	["private-ip", "connect to 172.16.5.9"],
+	["private-ip", "connect to 100.101.102.103"],
+	["private-ip", "connect to 169.254.1.2"],
+	["private-ip", "connect to fd7a:115c:a1e0::1"],
+	["private-ip", "connect to fe80::1"],
 	["secret", `token ${FAKE_TOKEN}`],
 	["secret", `key ${FAKE_AWS}`],
 	["secret", `jwt ${FAKE_JWT}`],
@@ -85,6 +89,7 @@ const PASSES = [
 	["internal-host", "the host build-box.example.com is public, not internal"],
 	["loopback-port", "localhost with no port is not a loopback address"],
 	["private-ip", "version 10.0.0 and 172.1.2 are not addresses"],
+	["private-ip", "a public address 2001:db8::1 is not a private one"],
 	["secret", 'password: "short" is under the twelve-character floor'],
 	["email", "contact someone@example.com"],
 ];
