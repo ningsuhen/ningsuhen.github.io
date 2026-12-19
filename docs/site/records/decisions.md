@@ -63,7 +63,7 @@ options:
 reopen_if: "the owner changes the rule"
 ```
 
-No PR in this repo made this choice; it is the owner's working rule. Every change merges into the project's local integration branch and is pushed; the only PR is opened from that branch to master. After pushing, check whether the previous integration PR already merged and open a new one if so. `master` is protected and merged by squash.
+No PR in this repo made this choice; it is the owner's working rule. Every change merges into the project's local integration branch and is pushed; the only PR is opened from that branch to master. After pushing, check whether the previous integration PR already merged and open a new one if so. `master` is protected. The integration PR merges with a merge commit, never a squash (W-60, 2026-12-18): integration lives on after each merge, and a squash would leave it with commits master does not have, so every next PR would conflict. #302 to #311 already merged this way; `pnpm merge-pr` now does too.
 
 ## D-6 CI cancels superseded PR runs only, never master runs
 
@@ -240,3 +240,19 @@ W-53 cleanup (owner request 2026-12-10). Removed three idle scratch worktrees â€
 Second round (2026-12-11): `brev-arta-export`: its uncommitted brev-tree-benchmark findings (newer than integration's copy) landed on integration; branch deleted (merged), worktree removed.
 `doc-ai-economy` and `w10-ai-economy`: older snapshots superseded by the ai-economy fragment migration on integration; tagged `archive/design/doc-ai-economy` and `archive/w10-ai-economy-report` locally, worktrees removed.
 `ds-dashboard`: its commit is patch-equivalent to the design-system dashboard change already on master; tagged `archive/feat/ds-dashboard` locally, branch and worktree removed.
+
+## D-14 W-60 papercuts: three findings move to their owners instead of being fixed here
+
+```yaml
+date: "2026-12-18"
+instead_of: "fixing all ten W-60 findings in one item"
+options:
+  - name: "Bump the Node 20 actions and pin pnpm/action-setup in W-60"
+    rejected_because: "W-63 pins every action to a commit SHA; pinning the current major there edits each uses: line once instead of twice"
+  - name: "Pin the LPM model URL and add a SHA-256 in the exported page"
+    rejected_because: "the page is a built export; the exporter would overwrite a hand edit, and the hash needs a 1.5 GB download"
+reopen_if: "W-63 is dropped, or the LPM playground is re-exported without a pinned model"
+```
+
+Findings 5 (three actions on Node 20, among them `actions/setup-node@v4` and `actions/cache@v4`) and 7 (`pnpm/action-setup` by tag in the write-token jobs of deploy.yml and visual-baseline.yml) land with W-63: pin each action to the commit of its current major. Finding 8 (the LPM playground fetches its model from a mutable bucket path and checks only the size) belongs to the project that exports the playground: its next export pins the model to a revision and checks a SHA-256, as the Listen engine does. The other seven are fixed in W-60.
+

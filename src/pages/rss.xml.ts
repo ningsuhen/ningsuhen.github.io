@@ -9,12 +9,8 @@ import { toFeedPubDate } from "@utils/date-utils";
 import { url } from "@utils/url-utils";
 import type { APIContext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import MarkdownIt from "markdown-it";
 import sanitizeHtml from "sanitize-html";
 import { siteConfig } from "@/config";
-import { stripOwnerMarkers } from "../plugins/owner-markers.mjs";
-
-const parser = new MarkdownIt();
 
 function stripInvalidXmlChars(str: string): string {
 	return str.replace(
@@ -42,20 +38,15 @@ const dropDuplicates = (html: string) =>
 			hasClass(f.attribs, "anchor"),
 	});
 
-/** Feed HTML of a post. MDX (imports, components, expressions) only means something rendered, so it
- * goes through Astro's container like the page does; markers are already dropped by the remark chain.
- * Markdown keeps the raw-body render it always had, minus the owner markers. */
+/** Feed HTML of a post, rendered through Astro's container exactly as the page is, Markdown and MDX
+ * alike: the remark/rehype chain turns math into KaTeX (MathML kept below), runs the directives and drops
+ * owner markers. A raw-body Markdown render skipped all of that and shipped TeX as text (W-73). */
 async function feedHtml(post: CollectionEntry<"posts">): Promise<string> {
-	if (post.filePath?.endsWith(".mdx")) {
-		container ??= await AstroContainer.create({
-			renderers: await loadRenderers([mdxRenderer(), svelteRenderer()]),
-		});
-		const { Content } = await render(post);
-		return dropDuplicates(await container.renderToString(Content));
-	}
-	const body =
-		typeof post.body === "string" ? post.body : String(post.body || "");
-	return parser.render(stripOwnerMarkers(body));
+	container ??= await AstroContainer.create({
+		renderers: await loadRenderers([mdxRenderer(), svelteRenderer()]),
+	});
+	const { Content } = await render(post);
+	return dropDuplicates(await container.renderToString(Content));
 }
 
 // KaTeX's MathML output, so feed readers can show the math of rendered (MDX) posts.

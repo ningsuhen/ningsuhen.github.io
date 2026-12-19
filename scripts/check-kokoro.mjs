@@ -90,6 +90,13 @@ try {
 		if (!ALLOWED_HOST.test(host)) failures.push(`request to ${host} (${req.url().slice(0, 80)})`);
 	});
 	page.on("pageerror", (e) => failures.push(`page error: ${e.message}`));
+	// Progress, so a hang and a slow model download look different (W-60): stage lines from the page, and a heartbeat
+	// with the bytes fetched so far.
+	let fetched = 0;
+	page.on("requestfinished", async (req) => fetched += (await req.sizes().catch(() => null))?.responseBodySize ?? 0);
+	page.on("console", (m) => m.text().startsWith("check:kokoro:") && console.log(m.text()));
+	const started = Date.now();
+	setInterval(() => console.log(`check:kokoro: ${Math.round((Date.now() - started) / 1000)} s, ${(fetched / 1e6).toFixed(1)} MB fetched`), 30_000).unref();
 	// ONNX Runtime's node-assignment note is noise (sessions run with logSeverityLevel 3); any copy is a regression.
 	page.on("console", (m) => {
 		if ((m.type() === "warning" || m.type() === "error") && /VerifyEachNodeIsAssignedToAnEp/.test(m.text()))
@@ -105,9 +112,11 @@ try {
 			const { createEngine } = await import("/tts/kokoro.js");
 			const engine = await createEngine();
 			const t0 = performance.now();
+			console.log("check:kokoro: runtime ready; loading the model");
 			await engine.init({ variant: mode === "cpu" ? "q8f16" : undefined, baseUrl: modelBase, ortBase: new URL("/tts/vendor/ort/", location.href).href });
 			const initMs = performance.now() - t0;
 			const runs = [];
+			console.log(`check:kokoro: model loaded in ${Math.round(performance.now() - t0)} ms; speaking ${sentences.length} sentence(s)`);
 			for (const text of sentences) {
 				const start = performance.now();
 				let firstMs = null;

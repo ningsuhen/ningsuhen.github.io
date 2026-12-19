@@ -2,13 +2,16 @@ name: PR conflicts
 
 # Labels and comments on open PRs that conflict with master. Each run sweeps all
 # open PRs. Untrusted-code safeguard: the only checkout is the default branch
-# restricted to .github/scripts; no PR head is ever checked out or executed, even
-# for pull_request_target from forks. The script only calls the GitHub API.
+# restricted to .github/scripts; no PR head is ever checked out or executed. The
+# script only calls the GitHub API. PR runs use pull_request, not
+# pull_request_target: every pull_request_target run ended in startup_failure
+# (every one since 2026-12-05; W-60). A fork PR's read-only token cannot label,
+# so the 30-minute schedule sweeps those.
 
 on:
   push:
     branches: [master]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
   workflow_dispatch:
   schedule:
@@ -21,13 +24,14 @@ permissions:
 
 concurrency:
   group: pr-conflicts
-  cancel-in-progress: false
+  # A newer PR run sweeps every PR anyway; push, schedule and dispatch runs finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sweep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts

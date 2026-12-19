@@ -534,11 +534,28 @@ where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm audit reports none, or each remaining one is named in a decision record with why; pnpm build and check:standalone pass"
 ```
 
+## W-54 Repoint the 24 retired Polymarket price-history links on the AI economy report
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-8"]
+where: "src/standalone/research/ai-economy/body.html, scripts/check-external-links.mjs"
+agent: "claude"
+done_when: "No clob.polymarket.com/prices-history link is left in src/ or public/, and scripts/check-external-links.mjs (network run on a fresh build) lists 0 broken links"
+verify: ["! rg -q 'clob\\.polymarket\\.com/prices-history' src public", "pnpm -s test:links"]
+tags: ["bug"]
+repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/prices-history prints 410"
+```
+
+The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor.
+
 ## W-55 Link sweep: probe the full URL and confirm a failure before reporting it
 
 ```yaml
 size: "M"
 priority: "high"
+covers: ["R-8"]
 where: "scripts/check-external-links.mjs, scripts/check-external-links.test.mjs, scripts/update-link-issue.mjs"
 done_when: "The sweep probes each distinct full URL (query kept), confirms a broken or unreachable result with one GET retry, reports a final non-2xx, and fixture tests cover each rule"
 verify: ["pnpm -s test:links"]
@@ -546,4 +563,152 @@ tags: ["bug"]
 repro: "run node scripts/check-external-links.mjs twice on one build: on 2026-12-14 run 1 reported a 404 and run 2 a timeout, on two links that answer 200 to curl"
 ```
 
-Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise. It covers no requirement yet: requirements wait on Q-1.
+Severity: major. Found while testing W-54. (1) The sweep keys a link by origin and path (`url.origin + url.pathname`), so the query is never sent: the 24 Polymarket links are probed bare, answer 400, and count as ok. (2) Only 404, 410 and 5xx are broken; every other status passes. (3) One HEAD, no retry: two runs on one build each reported a different live link. 5 of the last 7 weekly runs are red, so a real break is hard to tell from noise.
+
+## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-14"]
+where: "scripts/sync-dev-next.sh, scripts/test-pre-push.sh, .gitignore"
+done_when: "pnpm sync fast-forwards dev/next to origin/master while untracked tool files sit in the primary checkout, a fixture test proves it, and a master merge triggers the sync"
+verify: ["test \"$(git rev-list --count dev/next..origin/master)\" = 0"]
+tags: ["bug"]
+repro: "git rev-list --count dev/next..origin/master prints 99"
+```
+
+Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves.
+
+## W-57 check:leaks: private terms in worktrees, and every tracked file scanned
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-1"]
+where: "scripts/check-public-leaks.mjs, scripts/test-leak-rules.mjs"
+done_when: "check:leaks in any worktree reads the primary checkout's private term file and prints how many terms it applied; it scans every tracked text file except named fixtures; fixture tests cover both"
+verify: ["pnpm -s test:leaks"]
+tags: ["bug"]
+repro: "pnpm check:leaks in the integration checkout ends with (no local denylist)"
+```
+
+Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. The scan also skips `scripts/`, the rest of `src/`, `.github/`, `.githooks/` and the root config files, all public in the repo. Checked on 2026-12-14 with the list copied into a worktree: the build, every tracked file, PR text and commit messages are clean apart from W-61.
+
+## W-58 Land the v3 template upgrade left staged on the sdlc-v3 branch
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-14"]
+where: "docs/site"
+done_when: "sdlc.yaml says sdlc-template:v3 on integration, arta sdlc check prints no template warning, and K-2, K-3 and K-4 each cite a W- or D-"
+verify: ["rg -q 'sdlc-template:v[3-9]' docs/site/sdlc.yaml"]
+```
+
+Severity: minor. The checkout of branch sdlc-v3 holds a staged, uncommitted v3 upgrade from 2026-12-11: `sdlc.yaml` (template v3), `AGENTS.md`, `records/risks.md` (K-2 reopened, K-3 cites W-2, K-4 cites D-6) and 11 lines in `verified.jsonl`. Nothing landed, so `arta sdlc check` still warns that v3 makes its rules errors. Finish it there or redo `arta sdlc upgrade --to v3` on integration; do not do both.
+
+## W-60 Papercuts: Listen consent copy, PR-conflicts startup, merge wording, warnings
+
+```yaml
+size: "M"
+priority: "low"
+covers: ["R-13", "R-14"]
+where: "src/components/ListenPlayer.astro, .github/workflows, CLAUDE.md, docs/site/records/decisions.md"
+done_when: "Each of the ten findings in the body is fixed or has a decision record saying why not; pnpm build prints no astro-icon warning; a pull_request_target run of PR conflicts starts"
+```
+
+Severity: minor. (1) The Listen consent dialog describes "Light: CPU, about 115 MB" (`ListenPlayer.astro:104`) but its button is hidden while the CPU tier is off (`listen-player.ts:629`). (2) Every `pull_request_target` run of PR conflicts is a startup failure, 12 of 12 since 2026-12-05; the 30-minute schedule does the work. (3) CLAUDE.md and D-5 say master merges by squash; #302 to #309 are merge commits. CLAUDE.md also still asks for the retired PR footer. (4) Each build warns that `src/icons` is missing (astro-icon). (5) Three actions still target Node 20. (6) Without a terminal `pnpm dev:agent` detaches and keeps running; CLAUDE.md does not say to stop it with `pnpm astro dev stop`. (7) `deploy.yml` and `visual-baseline.yml` hold write tokens and use `pnpm/action-setup` by tag, not by commit. (8) The LPM playground fetches its 1.5 GB model from a mutable bucket URL and checks only the size; the Listen engine pins a commit and a SHA-256. (9) `check:design-system` ends with "0 page(s)" though it checks the 12 shell pages: it counts only the `public/` pages. (10) `check:kokoro` printed nothing in 7 minutes on 2026-12-14 with the machine under load: rerun it on an idle machine and make it print progress, so a hang and a slow download differ.
+
+## W-62 Write the requirements the checks already enforce
+
+```yaml
+size: "M"
+priority: "medium"
+covers: ["R-1", "R-2", "R-3", "R-4", "R-5", "R-6", "R-7", "R-8", "R-9", "R-10", "R-11", "R-12", "R-13", "R-14"]
+where: "docs/site"
+done_when: "requirements.mdx is written; each rule CI enforces has an R- record naming its check; every open W- cites its R-; arta sdlc check prints no covers-no-requirement warning for open items"
+verify: ["! rg -q 'status: na' docs/site/pages/requirements.mdx"]
+```
+
+Severity: minor. The document has no requirement, so none of its items traces to one: each says it waits on Q-1. The vision is the owner's, but the rules the site must keep are already written in CLAUDE.md and enforced by checks: nothing published leaks, drafts never ship, standalone pages conform to the design system, the voice model and a standalone page's comments load only after a click (a post's comments load when the reader scrolls to them), owner markers never reach the build, every published post has a thumbnail, master is never red. Record each as an R- with its check, then point the open items at them.
+
+## W-63 Pin workflow actions to commit SHAs and let dependabot update them
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: ".github/workflows"
+done_when: "every uses: line in .github names a commit SHA with its version in a comment; dependabot.yml has a github-actions ecosystem; deploy.yml is on the same checkout major as the rest"
+verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", "rg -q 'package-ecosystem: github-actions' .github/dependabot.yml"]
+```
+
+Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
+
+## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-9"]
+where: "src/components/ArchivePanel.svelte"
+done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
+verify: ["pnpm -s check:navigation"]
+draft: true
+```
+
+Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
+
+## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-2"]
+where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
+done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
+verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
+draft: true
+```
+
+Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
+
+## W-72 Card data has no schema check: a status typo ships a Draft page
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-2"]
+where: "src/data, scripts/lib/draft-pages.mjs, scripts/check-frontmatter.mjs"
+done_when: "A CI check fails an entry with a status outside Live, Coming soon, Draft, a date that is not a real YYYY-MM-DD, or an href or post that is not an existing page; fixtures cover each"
+draft: true
+```
+
+Severity: major (an unfinished page can go public). 2026-12-18 end-to-end pass. `draftHrefs()` treats only `status` equal to "draft" (any case) as a draft, and nothing validates `src/data/*.json`. Editing the lpm-research entry to `status: "Drafted"`, `started: "2026-13-45"` and an href with no trailing slash drops `/research/lpm-research/` from the draft list, and check:frontmatter, check:export, test:drafts and check:syntax all still pass. The Pages CMS select limits status, but hand and agent edits do not go through it. W-64 covers cards drifting from meta.json, not this.
+
+## W-73 Feed renders .md posts via markdown-it; math ships as mangled raw TeX
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-8"]
+where: "src/pages/rss.xml.ts"
+done_when: "Markdown posts use the same Astro render as MDX; dist/rss.xml carries no raw $$ and TeX row breaks survive"
+verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
+```
+
+feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
+
+## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-1"]
+where: "scripts/check-public-leaks.mjs"
+done_when: "private-ip also flags CGNAT/Tailscale (100.64/10), link-local v4 (169.254/16), IPv6 ULA (fc00/7) and link-local (fe80/10), each with a canary; dist and sources stay clean"
+verify: ["a=100; b=169; u=fd7a; l=fe80; for ip in \"$a.101.102.103\" \"$u:115c:a1e0::1\" \"$b.254.1.2\" \"$l::1\"; do mkdir -p .tmp/v-ip && echo \"<p>host $ip</p>\" > .tmp/v-ip/a.html && ! node scripts/check-public-leaks.mjs .tmp/v-ip >/dev/null || exit 1; done"]
+```
+
+Probed per category with one-file fixtures (`.tmp/e2e/leak-probe.sh`): home paths (mac, linux, windows, `~/`), RFC 1918 IPs, loopback ports, `.local`/`.lan`/`ts.net` hosts, emails, `../` links, AWS/GitHub/HF/OpenAI/Anthropic/Slack/JWT/PEM secrets and PNG/JPEG text chunks all fail as they should. Addresses in these ranges pass clean: Tailscale/CGNAT v4, Tailscale IPv6 (fd7a prefix), 169.254 link-local and fe80 link-local. The `private-ip` regex (line 48) covers RFC 1918 only, though the checker already treats `ts.net` hosts as internal. No literal addresses here: the checker scans docs/site.

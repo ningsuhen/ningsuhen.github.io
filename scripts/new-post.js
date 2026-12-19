@@ -6,7 +6,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { POST_SOURCES } from "./lib/posts.mjs";
 
-const [arg, title] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const flag = args.find((a) => a.startsWith("-"));
+if (flag) {
+	console.error(`Unknown option ${flag}. Usage: pnpm new-post <slug> ["<Title>"]   (reports, demos and ideas: pnpm new-research, new-playground, new-idea)`);
+	process.exit(1);
+}
+const [arg, title] = args;
 const slug = arg?.replace(/\/?(index)?\.mdx?$/i, "");
 if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
 	console.error('Usage: pnpm new-post <slug> ["<Title>"]   (slug: lowercase letters, digits, hyphens)');

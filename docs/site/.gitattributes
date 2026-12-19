@@ -1,2 +1,4 @@
 records/*.md merge=sdlc-records diff=sdlc-records
 perf/*.jsonl merge=union
+verified.jsonl merge=union
+proofs.jsonl merge=union
