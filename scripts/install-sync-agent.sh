@@ -2,7 +2,7 @@
 # Installs the dev/next sync LaunchAgent (com.ningsuhen.github-io.sync): a periodic job that runs
 # scripts/sync-dev-next.sh from the primary checkout, so a merge that lands on master reaches the local
 # dev preview without a manual pnpm sync. The plist is generated here (this machine's paths) into
-# ~/Library/LaunchAgents; the repo itself holds no machine paths.
+# the user's LaunchAgents folder; the repo itself holds no machine paths.
 # Usage: sh scripts/install-sync-agent.sh [interval-seconds]   (default 900 = 15 min)
 set -eu
 # The primary checkout (first worktree), not the worktree this runs from: the agent must point at a
