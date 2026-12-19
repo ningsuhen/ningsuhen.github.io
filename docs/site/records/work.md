@@ -61,19 +61,6 @@ repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count ab
 
 Severity: major (leak, low sensitivity, public since October). The no-leaks rule covers PR text, but nothing scans it. A sweep of all 307 PR titles and bodies on 2026-12-14 found five: #79 holds a local absolute path; #62, #73 and #85 quote a scan command whose pattern names a machine and a home-relative folder; #76 holds a home-relative path. Issue bodies, 69 issue comments, 5 review comments, the discussion and 4,853 lines of commit messages are clean. Editing a body leaves the old revision readable until the owner deletes it (Q-7).
 
-## W-63 Pin workflow actions to commit SHAs and let dependabot update them
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-7"]
-where: ".github/workflows"
-done_when: "every uses: line in .github names a commit SHA with its version in a comment; dependabot.yml has a github-actions ecosystem; deploy.yml is on the same checkout major as the rest"
-verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", "rg -q 'package-ecosystem: github-actions' .github/dependabot.yml"]
-```
-
-Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
-
 ## W-64 Research and Ideas cards disagree with the pages they open
 
 ```yaml
