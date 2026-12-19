@@ -152,3 +152,57 @@ test("pageExists resolves fragments, legacy pages, posts (mdx and md) and the id
 	assert.ok(!pageExists(root, "research/x/"), "must be site-relative");
 	assert.ok(!pageExists(root, "/research/x/?q=1"), "no query strings");
 });
+
+// W-64: a card's title, dates and summary must match the page's meta.json, the source the listing copies.
+const META = { title: "T", created: "2026-10-01", updated: "2026-10-02", summary: "S" };
+
+function writeMeta(root, kind, slug, meta) {
+	const dir = path.join(root, "src/standalone", kind, slug);
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(path.join(dir, "meta.json"), JSON.stringify(meta));
+}
+
+test("a card whose title, dates and summary match the page's meta.json passes (W-64)", (t) => {
+	const { root, write } = fixture();
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	writeMeta(root, "research", "x", META);
+	write("research", [{ ...ENTRY, summary: "S", href: "/research/x/" }]);
+	assert.deepEqual(cardDataProblems(root).failures, []);
+});
+
+test("a card whose title, started, updated or summary disagree with meta.json fails (W-64)", (t) => {
+	const { root, write } = fixture();
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	writeMeta(root, "research", "x", META);
+	write("research", [
+		{ ...ENTRY, title: "Different", href: "/research/x/" },
+		{ ...ENTRY, started: "2026-11-01", href: "/research/x/" },
+		{ ...ENTRY, updated: "2026-11-01", href: "/research/x/" },
+		{ ...ENTRY, summary: "Different summary", href: "/research/x/" },
+	]);
+	const { failures } = cardDataProblems(root);
+	assert.equal(failures.length, 4);
+	assert.ok(failures[0].includes("title") && failures[0].includes('"Different"'), failures[0]);
+	assert.ok(failures[1].includes("started") && failures[1].includes("2026-11-01"), failures[1]);
+	assert.ok(failures[2].includes("updated") && failures[2].includes("2026-11-01"), failures[2]);
+	assert.ok(failures[3].includes("summary") && failures[3].includes('"Different summary"'), failures[3]);
+});
+
+test("a card on a post, a legacy page, or without href is not compared (W-64)", (t) => {
+	const { root, post, legacy, write } = fixture();
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	post("x");
+	legacy("playground", "y");
+	write("research", [{ ...ENTRY, href: "/posts/x/" }]);
+	write("playground", [{ ...ENTRY, status: "Draft", href: "/playground/y/" }, { ...ENTRY, status: "Coming soon" }]);
+	assert.deepEqual(cardDataProblems(root).failures, []);
+});
+
+test("a card that omits the optional updated is not compared against meta.json (W-64)", (t) => {
+	const { root, write } = fixture();
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	writeMeta(root, "research", "x", META);
+	const { updated, ...noUpdated } = ENTRY;
+	write("research", [{ ...noUpdated, href: "/research/x/" }]);
+	assert.deepEqual(cardDataProblems(root).failures, []);
+});

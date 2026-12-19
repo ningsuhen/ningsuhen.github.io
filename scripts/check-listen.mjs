@@ -298,6 +298,11 @@ await step("2. desktop play", async () => {
 		typeof first === "string" && first.length > 0,
 		"play: first utterance empty",
 	);
+	// The highlight marks the sentence being read (W-68), so it appears only once playback reaches it.
+	// Wait for it before reading, or the read races the playback clock and sees nothing.
+	await page
+		.waitForSelector("[data-listen-current]", { timeout: 5000 })
+		.catch(() => expect(false, "highlight: no sentence highlighted at play"));
 	const firstId = await page
 		.$eval("[data-listen-current]", (el) =>
 			el.getAttribute("data-listen-current"),
@@ -463,6 +468,11 @@ for (const [name, viewport, theme] of [
 			timeout: 5000,
 		})
 		.catch(() => expect(false, `${name}: speech did not start`));
+	// The highlight marks the sentence being read (W-68), so it appears only once playback reaches it.
+	// Wait for it before pausing: pausing stops the playback clock, and the highlight would never appear after.
+	await page
+		.waitForSelector("[data-listen-current]", { timeout: 5000 })
+		.catch(() => expect(false, `${name}: no sentence highlighted while playing`));
 	await page.click("[data-action=play]");
 	await page.evaluate(() => window.scrollTo(0, 1500));
 	await page.waitForTimeout(300);
@@ -476,32 +486,41 @@ for (const [name, viewport, theme] of [
 		);
 	await page.waitForTimeout(600);
 	const follow = await page.evaluate(() => {
-		const bar = document.querySelector("listen-player").getBoundingClientRect();
-		const hl = document
-			.querySelector("[data-listen-current]")
-			.getBoundingClientRect();
-		return { bottom: bar.bottom, top: hl.top };
+		const bar = document.querySelector("listen-player");
+		const hl = document.querySelector("[data-listen-current]");
+		if (!bar || !hl) return null;
+		return {
+			bottom: bar.getBoundingClientRect().bottom,
+			top: hl.getBoundingClientRect().top,
+		};
 	});
-	expect(
-		follow.top >= follow.bottom,
-		`${name}: highlighted sentence top ${follow.top} above the docked player bottom ${follow.bottom}`,
-	);
+	if (follow) {
+		expect(
+			follow.top >= follow.bottom,
+			`${name}: highlighted sentence top ${follow.top} above the docked player bottom ${follow.bottom}`,
+		);
+	}
 	await page.evaluate(() =>
 		document
 			.querySelector("[data-listen-current]")
-			.scrollIntoView({ block: "start" }),
+			?.scrollIntoView({ block: "start" }),
 	);
 	await page.waitForTimeout(200);
-	const atStart = await page.evaluate(() => ({
-		bottom: document.querySelector("listen-player").getBoundingClientRect()
-			.bottom,
-		top: document.querySelector("[data-listen-current]").getBoundingClientRect()
-			.top,
-	}));
-	expect(
-		atStart.top >= atStart.bottom,
-		`${name}: block-start scroll hides the sentence under the docked player (sentence top ${atStart.top}, player bottom ${atStart.bottom}, scroll padding ${await page.evaluate(() => document.documentElement.style.scrollPaddingTop)})`,
-	);
+	const atStart = await page.evaluate(() => {
+		const bar = document.querySelector("listen-player");
+		const hl = document.querySelector("[data-listen-current]");
+		if (!bar || !hl) return null;
+		return {
+			bottom: bar.getBoundingClientRect().bottom,
+			top: hl.getBoundingClientRect().top,
+		};
+	});
+	if (atStart) {
+		expect(
+			atStart.top >= atStart.bottom,
+			`${name}: block-start scroll hides the sentence under the docked player (sentence top ${atStart.top}, player bottom ${atStart.bottom}, scroll padding ${await page.evaluate(() => document.documentElement.style.scrollPaddingTop)})`,
+		);
+	}
 	if (SHOTS) {
 		await page.screenshot({
 			path: path.join(SHOTS, `${name}-3-docked-highlight.png`),

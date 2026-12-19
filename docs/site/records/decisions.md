@@ -256,3 +256,32 @@ reopen_if: "W-63 is dropped, or the LPM playground is re-exported without a pinn
 
 Findings 5 (three actions on Node 20, among them `actions/setup-node@v4` and `actions/cache@v4`) and 7 (`pnpm/action-setup` by tag in the write-token jobs of deploy.yml and visual-baseline.yml) land with W-63: pin each action to the commit of its current major. Finding 8 (the LPM playground fetches its model from a mutable bucket path and checks only the size) belongs to the project that exports the playground: its next export pins the model to a revision and checks a SHA-256, as the Listen engine does. The other seven are fixed in W-60.
 
+
+## D-15 W-68 finding 7: list pages keep the square site default as og:image; standalone pages take their companion post's thumb
+
+```yaml
+date: "2026-12-19"
+instead_of: "giving every list page (/research/, /playground/, /ideas/, /archive/, home) a bespoke social image"
+options:
+  - name: "Use the site banner (2400x690) as the list pages' og:image"
+    rejected_because: "social cards center-crop to about 1.91:1, which cuts the banner's right-side focal elements; the square default is a crop of the same illustration and crops cleanly"
+  - name: "Use the newest post's thumbnail on each list page"
+    rejected_because: "a list page represents the section, not one post; the image would change every publication and misrepresent the section"
+reopen_if: "a dedicated square section image is designed, or the owner picks a different social image for list pages"
+```
+
+W-68 finding 7. Every live standalone page showed the draft-only default thumbnail as og:image even though its companion post carries its own square thumb. StandaloneShell now resolves the companion post (the data JSON's `post` field) and passes its built thumbnail URL through applyChrome to the social cards; pages without a companion post (lpm-playground) and the legacy injection path keep the default. The list pages have no single companion post, so they keep the square default — a crop of the site banner — as the site-level social image.
+
+
+## D-16 W-70: navbar inline script accepted at 13.3 KB; fonts cached, CSS inline to avoid a flash
+
+```yaml
+date: "2026-12-19"
+instead_of: "externalising the navbar CSS to bring the inline script under the item's 10 KB target"
+options:
+  - name: "Externalise the navbar CSS as a cached file"
+    rejected_because: "shadow-DOM CSS cannot load synchronously, so the bar would flash unstyled at first paint; the lead accepted 13.3 KB (down from 68 KB) instead"
+reopen_if: "the navbar drops shadow DOM, or the lead accepts a first-load flash for the smaller script"
+```
+
+W-70. Serving the two Roboto faces as cached /fonts/*.woff2 files instead of base64 data: URIs cut the inline navbar script from 68 KB to 13.3 KB; the remainder is the navbar's own CSS and JS, kept inline so the shadow-DOM bar renders without a flash. The done_when asked for 10 KB or less; the lead accepted 13.3 KB on 2026-12-19 and left the 3 KB gap as a follow-up rather than take a flash regression.
