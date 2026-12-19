@@ -180,16 +180,3 @@ draft: true
 ```
 
 Found in code review (browser repro pending; load shed). Theme, navbar, license, doc.js and listen-player wrap storage in try/catch; these two do not. `Layout.astro:139` inline script calls `localStorage.getItem('hue')` first, so a SecurityError (site data blocked) aborts it before `--banner-height-extend` is set: the banner keeps no offset until a resize. `DisplaySettings.svelte` runs `getHue()` at init, so the picker island throws and never mounts. `getHue` also returns NaN for a garbage stored value. Repro: an init script making `localStorage` throw, then load `/`.
-
-## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-1"]
-where: "scripts/check-public-leaks.mjs"
-done_when: "private-ip also flags CGNAT/Tailscale (100.64/10), link-local v4 (169.254/16), IPv6 ULA (fc00/7) and link-local (fe80/10), each with a canary; dist and sources stay clean"
-verify: ["a=100; b=169; u=fd7a; l=fe80; for ip in \"$a.101.102.103\" \"$u:115c:a1e0::1\" \"$b.254.1.2\" \"$l::1\"; do mkdir -p .tmp/v-ip && echo \"<p>host $ip</p>\" > .tmp/v-ip/a.html && ! node scripts/check-public-leaks.mjs .tmp/v-ip >/dev/null || exit 1; done"]
-```
-
-Probed per category with one-file fixtures (`.tmp/e2e/leak-probe.sh`): home paths (mac, linux, windows, `~/`), RFC 1918 IPs, loopback ports, `.local`/`.lan`/`ts.net` hosts, emails, `../` links, AWS/GitHub/HF/OpenAI/Anthropic/Slack/JWT/PEM secrets and PNG/JPEG text chunks all fail as they should. Addresses in these ranges pass clean: Tailscale/CGNAT v4, Tailscale IPv6 (fd7a prefix), 169.254 link-local and fe80 link-local. The `private-ip` regex (line 48) covers RFC 1918 only, though the checker already treats `ts.net` hosts as internal. No literal addresses here: the checker scans docs/site.
