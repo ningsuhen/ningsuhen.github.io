@@ -328,6 +328,42 @@ for (const p of plans) {
 	const n = await runSequence(p.label, p.plan, p.vp, p.burst, p.strict);
 	console.log(`${p.label}: ${n}/${p.plan.length} steps`);
 }
+// Archive list (W-66): a wrapped title keeps the row gap, and a tag or category filter names itself with a way out.
+const ROW_TEXT = () =>
+	[...document.querySelectorAll("a.group[aria-label]")].filter((a) => a.querySelector(".break-words")).map((a) => {
+		const title = a.querySelector(".break-words"); // an archive row (the profile card's link is a.group too)
+		const range = document.createRange();
+		range.selectNodeContents(title);
+		const r = [...range.getClientRects()];
+		return { top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)), tags: a.lastElementChild?.lastElementChild?.textContent ?? "" };
+	});
+const BANNER = () => document.querySelector("[data-archive-filter]")?.textContent?.trim() ?? null;
+for (const vp of VIEWPORTS) {
+	if (process.env.ONLY && !"archive".includes(process.env.ONLY)) continue;
+	const ctx = await browser.newContext({ viewport: vp });
+	const page = await ctx.newPage();
+	const where = `archive @${vp.width}`;
+	await page.goto(`${base}/archive/`, { waitUntil: "load" });
+	await page.waitForSelector("a.group .break-words");
+	const rows = await page.evaluate(ROW_TEXT);
+	checks++;
+	for (let i = 1; i < rows.length; i++)
+		if (rows[i].top - rows[i - 1].bottom < 8)
+			failures.push(`${where}: row ${i} title text sits ${(rows[i].top - rows[i - 1].bottom).toFixed(1)}px below row ${i - 1} (want >= 8px)`);
+	if ((await page.evaluate(BANNER)) !== null) failures.push(`${where}: the unfiltered archive shows a filter label`);
+	const tag = rows.map((r) => r.tags.match(/#(\S+)/)?.[1]).find(Boolean);
+	for (const query of [tag && `tag=${encodeURIComponent(tag)}`, "category=Research"].filter(Boolean)) {
+		await page.goto(`${base}/archive/?${query}`, { waitUntil: "load" });
+		await page.waitForSelector("a.group .break-words, [data-archive-filter], .card-base p");
+		const banner = await page.evaluate(BANNER);
+		checks++;
+		const name = decodeURIComponent(query.split("=")[1]);
+		if (!banner?.includes(name) || !banner.includes("Show all posts"))
+			failures.push(`${where} ?${query}: filter label ${JSON.stringify(banner)} must name "${name}" and offer "Show all posts"`);
+	}
+	await ctx.close();
+}
+
 await browser.close();
 server.close();
 

@@ -116,6 +116,21 @@ test("a malformed data file or a missing items array fails", (t) => {
 	assert.match(failures[1], /ideas\.json: no `items` array/);
 });
 
+test("scaffold TODO text fails a Live or Coming soon entry, not a Draft (W-69)", (t) => {
+	const { root, write } = fixture();
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const summary = "TODO: one sentence on what this is about.";
+	write("research", [
+		{ ...ENTRY, summary },
+		{ ...ENTRY, status: "Coming soon", title: "TODO" },
+		{ ...ENTRY, status: "Draft", summary },
+	]);
+	const { failures } = cardDataProblems(root);
+	assert.equal(failures.length, 2);
+	assert.match(failures[0], /`summary` still holds the scaffold's TODO text; write it before the entry goes Live/);
+	assert.match(failures[1], /`title` still holds the scaffold's TODO text/);
+});
+
 test("validDate accepts real calendar dates only", () => {
 	assert.ok(validDate("2024-02-29"), "2024 is a leap year");
 	assert.ok(!validDate("2026-02-29"), "2026 is not");

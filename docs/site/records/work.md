@@ -1,51 +1,5 @@
 # Work
 
-## W-54 Repoint the 24 retired Polymarket price-history links on the AI economy report
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-8"]
-where: "src/standalone/research/ai-economy/body.html, scripts/check-external-links.mjs"
-agent: "claude"
-done_when: "No clob.polymarket.com/prices-history link is left in src/ or public/, and scripts/check-external-links.mjs (network run on a fresh build) lists 0 broken links"
-verify: ["! rg -q 'clob\\.polymarket\\.com/prices-history' src public", "pnpm -s test:links"]
-tags: ["bug"]
-repro: "curl -s -o /dev/null -w '%{http_code}' https://clob.polymarket.com/prices-history prints 410"
-```
-
-The weekly External link check went red on master on 2026-12-13 (issue #282): Polymarket retired its price-history endpoint (410; the answer names the successor). Each of the 24 evidence links now points at the successor with the same token and daily buckets; all 23 distinct URLs answer 200. The no-network link check now refuses a link to a retired endpoint, so a re-export cannot bring it back through the PR gate. The EcoSimulation exporter writes these links: its next export must use the successor.
-
-## W-56 Dev preview mirror: make pnpm sync work again (dev/next 99 commits behind)
-
-```yaml
-size: "S"
-priority: "high"
-covers: ["R-14"]
-where: "scripts/sync-dev-next.sh, scripts/test-pre-push.sh, .gitignore"
-done_when: "pnpm sync fast-forwards dev/next to origin/master while untracked tool files sit in the primary checkout, a fixture test proves it, and a master merge triggers the sync"
-verify: ["test \"$(git rev-list --count dev/next..origin/master)\" = 0"]
-tags: ["bug"]
-repro: "git rev-list --count dev/next..origin/master prints 99"
-```
-
-Severity: major. The dev server previews dev/next, which last moved on 2026-11-14 (62af43a); master is at 8956c05. `scripts/sync-dev-next.sh` refuses to move it when `git status --porcelain` of its checkout prints anything, and three untracked tool files sit in the primary checkout (`.fdignore`, `.rgignore`, `.pnpm-store/`). Merges made on GitHub never run the sync either. Also, nothing listens on port 8050 and the LaunchAgent CLAUDE.md names is not installed: restore it or drop the claim. Ignore the tool files or count tracked changes only, and run the sync when master moves.
-
-## W-57 check:leaks: private terms in worktrees, and every tracked file scanned
-
-```yaml
-size: "S"
-priority: "high"
-covers: ["R-1"]
-where: "scripts/check-public-leaks.mjs, scripts/test-leak-rules.mjs"
-done_when: "check:leaks in any worktree reads the primary checkout's private term file and prints how many terms it applied; it scans every tracked text file except named fixtures; fixture tests cover both"
-verify: ["pnpm -s test:leaks"]
-tags: ["bug"]
-repro: "pnpm check:leaks in the integration checkout ends with (no local denylist)"
-```
-
-Severity: major. `check-public-leaks.mjs` looks for `leak-denylist.local.txt` beside the script. The file is gitignored and exists only in the primary checkout, but every change is written and checked in a worktree, and CI has no copy. So the private-term rule runs nowhere a change is checked. Resolve the file through the git common dir. The scan also skips `scripts/`, the rest of `src/`, `.github/`, `.githooks/` and the root config files, all public in the repo. Checked on 2026-12-14 with the list copied into a worktree: the build, every tracked file, PR text and commit messages are clean apart from W-61.
-
 ## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
 
 ```yaml
@@ -76,19 +30,6 @@ repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count ab
 
 Severity: major (leak, low sensitivity, public since October). The no-leaks rule covers PR text, but nothing scans it. A sweep of all 307 PR titles and bodies on 2026-12-14 found five: #79 holds a local absolute path; #62, #73 and #85 quote a scan command whose pattern names a machine and a home-relative folder; #76 holds a home-relative path. Issue bodies, 69 issue comments, 5 review comments, the discussion and 4,853 lines of commit messages are clean. Editing a body leaves the old revision readable until the owner deletes it (Q-7).
 
-## W-63 Pin workflow actions to commit SHAs and let dependabot update them
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-7"]
-where: ".github/workflows"
-done_when: "every uses: line in .github names a commit SHA with its version in a comment; dependabot.yml has a github-actions ecosystem; deploy.yml is on the same checkout major as the rest"
-verify: ["! rg -n 'uses: [a-z][^ ]*@v[0-9]' .github/workflows .github/actions", "rg -q 'package-ecosystem: github-actions' .github/dependabot.yml"]
-```
-
-Severity: minor. Checked on 2026-12-14: one action is pinned to a commit (`actions/github-script` in pr-conflicts.yml); every other `uses:` line names a tag that its owner can move, among them two from outside GitHub: `pnpm/action-setup@v4` and `gitleaks/gitleaks-action@v3`. deploy.yml runs `pnpm/action-setup@v4` in the job that holds `pages: write` and `id-token: write`, so a moved tag could change what the public site serves. dependabot.yml updates npm only, so no update PR would follow a pin. deploy.yml is also on `actions/checkout@v4` while the other workflows are on v6. It also moves the three Node 20 actions to their current major (D-14).
-
 ## W-64 Research and Ideas cards disagree with the pages they open
 
 ```yaml
@@ -118,20 +59,6 @@ draft: true
 
 Severity: major (a reader cannot tell a miss from a hit). Navbar search, fresh build, Chrome at 1280 px. (1) Typing `xqxqxq9` lists four pages matched on the lone letter x; `zzzqqq` lists one matched on "Z.,". There is no empty state; the in-document search on reports does say "Nothing matches." (2) Standalone results are titled with the whole document title, for example "AI Boom Trajectories · created 2026-10-17 · updated 2026-11-21". (3) Escape closes the panel but leaves the old query in the field. (4) On standalone pages the same search shows a differently styled panel: smaller type, no padding, and the page shows through under the last result. (5) Result chevrons differ in size from row to row. W-51 (done) covered Escape and focus only.
 
-## W-66 Archive list: wrapped titles collide, and a tag filter shows no label
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-9"]
-where: "src/components/ArchivePanel.svelte"
-done_when: "At 375 and 1280 px a wrapped archive title keeps the same gap as a one-line row; a tag or category filter names itself and offers Show all posts"
-verify: ["pnpm -s check:navigation"]
-draft: true
-```
-
-Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
-
 ## W-67 Important numbers post: month and year in seconds are wrong
 
 ```yaml
@@ -157,20 +84,6 @@ verify: ["! rg -q 'pnpm@9' README.md"]
 ```
 
 Severity: minor. (1) README says the repo pins pnpm 9.14.4; package.json pins 10.34.9. (2) The default footer has no link to `/license/` (only pages with the license block link it) and writes "All Rights Reserved" where the license block writes "All rights reserved". (3) Listen: the first sentence of a post is highlighted before Play is pressed, which reads as a text selection; after Cancel the line "Nothing downloaded. Press play to choose again." sits flush left with no padding, out of line with the Voice row. (4) Playground pages show the raw slug as eyebrow: "PLAYGROUND · LPM-PLAYGROUND", "PLAYGROUND · BREV-TREE-TRAVERSAL". (5) `new-playground.mjs` scaffolds `width: wide` for every page; the rule is wide only when needed, with a comment why. Its Next line points every caller at the dev server URL on the owner's port, which never serves a worktree. (6) LPM playground: the "WebGPU found" chip and adapter name sit in the middle of the intro paragraph. (7) `og:image` of every live standalone page and of the list pages is the draft fallback thumbnail, though each companion post has its own thumb. (8) Meta description of `/about/` is "About"; `/archive/` and home repeat the title. (9) LICENSE still gives `/ai-economy/` as the example path (now `/research/ai-economy/`), and `/license/` shows the third-party sentence twice. (10) The design-system guide's "Use it" snippet links `research.css`, the frozen alias, not `rd.css`; its h1 carries the dates at heading size and wraps mid-date. Not in W-60.
-
-## W-69 Scaffold TODO text can ship in a published post; scaffolds accept typo flags
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-2"]
-where: "scripts/check-frontmatter.mjs, scripts/check-export.mjs, scripts/new-post.js, scripts/new-playground.mjs"
-done_when: "check:frontmatter fails a published post holding scaffold TODO text; check:export fails a Live fragment holding it; the scaffolds exit 1 on an unknown flag; fixtures cover each"
-verify: ["pnpm -s check:frontmatter", "pnpm -s check:export"]
-draft: true
-```
-
-Severity: major (placeholder text can reach the public site). 2026-12-18 end-to-end pass. `pnpm new-post zz-e2e-post`, then `draft: false` and a thumbnail: it keeps `description: "TODO: one sentence..."`, `tags: [TODO]` and the body "TODO: write this in your own voice", and check:frontmatter, check:thumbnails, check:voice all pass. The same holds for the TODO summary and body that `new-research`, `new-playground` and `new-idea` write. Separately, `pnpm new-playground --reserach slug "T"` ignores the misspelt flag and scaffolds a playground with exit 0; any unknown `--flag` does the same.
 
 ## W-70 Chrome papercuts: 68 KB inline navbar, favicon.ico 404, console noise
 
@@ -198,19 +111,6 @@ verify: ["test \"$(pnpm audit --json | jq '[.advisories[] | select(.module_name=
 
 Severity: minor (dev-time only). 2026-12-18: `pnpm audit` on integration reports 13 moderate findings; D-12 accepts the glob, minimatch and css-what ones, but two semver ReDoS advisories are new: semver 7 under `@astrojs/ts-plugin` (fixed in 7.8.6) and semver 6 under `@mermaid-js/mermaid-cli` via `@babel/core` (fixed in 6.3.2). Both fixes sit inside the ranges their consumers allow, so a lockfile refresh or a scoped override should clear them, unlike D-12's majors. GitHub also counts 8 open Dependabot alerts on master.
 
-## W-73 Feed renders .md posts via markdown-it; math ships as mangled raw TeX
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-8"]
-where: "src/pages/rss.xml.ts"
-done_when: "Markdown posts use the same Astro render as MDX; dist/rss.xml carries no raw $$ and TeX row breaks survive"
-verify: ["test -f dist/rss.xml && ! rg -q '\\$\\$' dist/rss.xml"]
-```
-
-feedHtml sends MDX through the Astro container, but sends Markdown through `new MarkdownIt()` on the raw body, which skips remark-math/KaTeX, directives and rehype. Live feed: `important-numbers-every-programmer-should-know` ships `<p>$$ \begin{align*} 2^0 &= 1\ …` (raw TeX; markdown-it collapses each `\\` row break to `\`). With `html: false`, raw HTML or `:say[]` in a future .md post would also leak as escaped text. Fix: render both kinds with `render(post)` through the container.
-
 ## W-74 Blocked localStorage breaks banner offset and hue picker
 
 ```yaml
@@ -224,16 +124,3 @@ draft: true
 ```
 
 Found in code review (browser repro pending; load shed). Theme, navbar, license, doc.js and listen-player wrap storage in try/catch; these two do not. `Layout.astro:139` inline script calls `localStorage.getItem('hue')` first, so a SecurityError (site data blocked) aborts it before `--banner-height-extend` is set: the banner keeps no offset until a resize. `DisplaySettings.svelte` runs `getHue()` at init, so the picker island throws and never mounts. `getHue` also returns NaN for a garbage stored value. Repro: an init script making `localStorage` throw, then load `/`.
-
-## W-75 Leak check misses Tailscale/CGNAT, link-local and IPv6 private IPs
-
-```yaml
-size: "S"
-priority: "medium"
-covers: ["R-1"]
-where: "scripts/check-public-leaks.mjs"
-done_when: "private-ip also flags CGNAT/Tailscale (100.64/10), link-local v4 (169.254/16), IPv6 ULA (fc00/7) and link-local (fe80/10), each with a canary; dist and sources stay clean"
-verify: ["a=100; b=169; u=fd7a; l=fe80; for ip in \"$a.101.102.103\" \"$u:115c:a1e0::1\" \"$b.254.1.2\" \"$l::1\"; do mkdir -p .tmp/v-ip && echo \"<p>host $ip</p>\" > .tmp/v-ip/a.html && ! node scripts/check-public-leaks.mjs .tmp/v-ip >/dev/null || exit 1; done"]
-```
-
-Probed per category with one-file fixtures (`.tmp/e2e/leak-probe.sh`): home paths (mac, linux, windows, `~/`), RFC 1918 IPs, loopback ports, `.local`/`.lan`/`ts.net` hosts, emails, `../` links, AWS/GitHub/HF/OpenAI/Anthropic/Slack/JWT/PEM secrets and PNG/JPEG text chunks all fail as they should. Addresses in these ranges pass clean: Tailscale/CGNAT v4, Tailscale IPv6 (fd7a prefix), 169.254 link-local and fe80 link-local. The `private-ip` regex (line 48) covers RFC 1918 only, though the checker already treats `ts.net` hosts as internal. No literal addresses here: the checker scans docs/site.

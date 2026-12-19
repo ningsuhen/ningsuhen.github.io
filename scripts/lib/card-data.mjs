@@ -6,11 +6,15 @@
 //   - started/updated: real YYYY-MM-DD calendar dates (started required, updated optional, as in .pages.yml).
 //   - href/post:       when present, a canonical /<segment>/<slug>/ URL of a page that exists: a standalone
 //                      fragment (src/standalone/<kind>/<slug>/), a legacy public page, or a post.
+//   - title/summary:   no scaffold TODO text once the entry is not a Draft (W-69).
 // Dependency-free; the root is injectable so fixture tests point it at a temp tree.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 export const STATUSES = ["Live", "Coming soon", "Draft"];
+// The placeholder the scaffolds (new-post, new-research, new-playground, new-idea) write: "TODO: ...", tags: [TODO].
+// Anything that ships must have replaced it (W-69); check:frontmatter and check:export match the same word.
+export const SCAFFOLD_RE = /\bTODO\b/;
 
 const SECTIONS = ["research", "playground", "ideas"];
 // URL segment -> standalone fragment kind (/ideas/ pages live in src/standalone/idea/).
@@ -51,6 +55,10 @@ export function entryProblems(item, root, label) {
 		if (typeof item.updated !== "string" || !item.updated) problems.push("empty `updated` date");
 		else if (!validDate(item.updated)) problems.push(`\`updated\` "${item.updated}" is not a real YYYY-MM-DD date`);
 	}
+	if (item.status !== "Draft")
+		for (const key of ["title", "summary"])
+			if (typeof item[key] === "string" && SCAFFOLD_RE.test(item[key]))
+				problems.push(`\`${key}\` still holds the scaffold's TODO text; write it before the entry goes ${item.status}`);
 	for (const key of ["href", "post"]) {
 		if (item[key] === undefined) continue;
 		if (!pageExists(root, item[key])) problems.push(`\`${key}\` ${JSON.stringify(item[key])} is not an existing page`);
