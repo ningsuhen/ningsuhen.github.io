@@ -9,7 +9,7 @@ updates:
       # One PR per week instead of one per package: minor/patch updates are grouped so
       # the lockfile churn stays reviewable.
       minor-patch:
-        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+        update-types: ["minor", "patch"]
     ignore:
       # Astro majors are breaking (7 changed the default Markdown processor to Satteri and
       # dropped the legacy remark/rehype config); bump them deliberately, not via dependabot.

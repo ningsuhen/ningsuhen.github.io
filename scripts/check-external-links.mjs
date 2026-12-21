@@ -51,6 +51,8 @@ const ALLOWLIST = [
 	{ prefix: "https://www.hashicorp.com/", reason: "bot-blocked (403 to the checker)" },
 	{ prefix: "https://www.datacenterdynamics.com/", reason: "bot-blocked (403 to the checker)" },
 	{ prefix: "https://pr.tsmc.com/", reason: "bot-blocked (403 to the checker)" },
+	{ prefix: "https://www.reuters.com/", reason: "bot-blocked (DataDome; 401 to the checker, homepage included)" },
+	{ prefix: "https://www.nasdaq.com/", reason: "bot-blocked (drops the checker's connection)" },
 ];
 const allowReason = (key) => ALLOWLIST.find((a) => key.startsWith(a.prefix))?.reason;
 const allowedSkipped = new Set(); // allowlisted links skipped this run (reported, not probed)
