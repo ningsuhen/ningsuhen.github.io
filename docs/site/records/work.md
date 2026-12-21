@@ -35,6 +35,7 @@ Severity: major (leak, low sensitivity, public since October). The no-leaks rule
 ```yaml
 size: "S"
 priority: "medium"
+needs: ["Q-10"]
 covers: ["R-11"]
 where: "src/content/posts/important-numbers-every-programmer-should-know"
 done_when: "Time Units gives 1 month as 2,592,000 s and 1 year as 31,536,000 s, after the owner confirms the change"
@@ -42,3 +43,29 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 ```
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
+
+## W-76 Clear the new audit advisories: parse5 (high) and css-what (moderate)
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: "package.json, pnpm-workspace.yaml, pnpm-lock.yaml, scripts/split-fragment.mjs"
+done_when: "pnpm audit reports no parse5 advisory, css-what is cleared or its reason is written in pnpm-workspace.yaml, pnpm split-fragment still runs, and presubmit passes"
+verify: ["pnpm audit --json > .tmp/audit.json; jq -e '.advisories' .tmp/audit.json >/dev/null && ! jq -r '.advisories[].module_name' .tmp/audit.json | rg -qx parse5", "rg -q 'css-what' pnpm-workspace.yaml"]
+```
+
+`pnpm audit` on 2026-12-21 reports 10 advisories. parse5 7.3.0 (high) is a direct, exact-pinned dependency used only by `scripts/split-fragment.mjs`; the fix is 8.1.1 or later. css-what 6.2.2 (three moderate) is a build-time transitive of svgo; the fix is 8.1.0 or later. The glob and minimatch ones are already accepted (W-22, note in `pnpm-workspace.yaml`). If css-select cannot take css-what 8, say so in that note instead of forcing it.
+
+## W-77 CI: the playwright-env action still runs actions/cache v4 on Node 20
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: ".github/actions/playwright-env/action.yml, .github/dependabot.yml"
+done_when: "The action pins the same actions/cache commit as presubmit.yml, Dependabot covers the composite action folders, and a presubmit run shows no Node 20 warning"
+verify: ["! rg -q 'actions/cache@[0-9a-f]+ # v4' .github && rg -q '/.github/actions' .github/dependabot.yml"]
+```
+
+Presubmit on master warns that `actions/cache` v4.3.0 targets Node 20, which the runners force onto Node 24. The workflows already pin v6.1.0; only the composite action was missed, because Dependabot's `directory: /` does not look in `.github/actions/*`.

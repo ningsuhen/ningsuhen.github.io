@@ -28,6 +28,7 @@ Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-on
 ```yaml
 recommendation: "Leave as is: the one gitleaks hit is on a local branch never pushed (gpu-speed-test); a rewrite needs a force-push of the public history."
 options: ["Leave as is", "Rewrite history to remove them"]
+category: "release"
 ```
 
 Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
@@ -68,22 +69,20 @@ category: "release"
 
 W-61 has the evidence. The values are low in sensitivity but break the no-leaks rule for PR text. GitHub keeps every earlier revision of a description readable until a repository admin deletes it, so the agent's edit alone does not remove them.
 
-## Q-8 Merge integration into master once its PR is open and green, to publish the fix for the 24 dead source links on the AI economy report (W-54)? Recommend: yes.
-
-```yaml
-recommendation: "Yes: the change is 24 link targets on one report, a link-check rule and its tests, plus this document. The live report keeps its dead links until then."
-options: ["Yes, merge when green", "No, hold it"]
-category: "production"
-```
-
-Integration is ahead of master by the fix (b2c0728) and the document commits that follow it. No PR is open: the last one, #309, merged on 2026-12-11, and the audit did not open one because master deploys the public site. The lead opens it; presubmit then runs on it for the first time.
-
 ## Q-9 Turn on Enforce HTTPS for the site, and secret scanning with push protection for the repository? Recommend: yes.
 
 ```yaml
-recommendation: "Yes to both: two repository settings, both free on a public repository and both reversible. An agent makes the two API calls after your click (W-59)."
+recommendation: "Yes to both: two repository settings, both free on a public repository and both reversible. An agent makes the API calls after your click (W-59). The same yes also turns on the admin enforcement you approved in Q-2, which is still off."
 options: ["Yes, both", "Only Enforce HTTPS", "Only secret scanning", "No"]
 category: "production"
 ```
 
-Checked on 2026-12-14. The site answers plain HTTP with 200 and no redirect (the Pages setting `https_enforced` is false), so a reader who follows an http link gets the pages unencrypted, and the Listen player and the playgrounds, which need a secure context, do not work there. GitHub secret scanning is disabled on the repository, so the only secret guards are the local hooks and the CI gitleaks job. With a yes, the same pass also sets the Actions token default to read-only and stops Actions approving pull requests; neither is used today.
+Checked on 2026-12-14. The site answers plain HTTP with 200 and no redirect (the Pages setting `https_enforced` is false), so a reader who follows an http link gets the pages unencrypted, and the Listen player and the playgrounds, which need a secure context, do not work there. GitHub secret scanning is disabled on the repository, so the only secret guards are the local hooks and the CI gitleaks job. With a yes, the same pass also sets the Actions token default to read-only and stops Actions approving pull requests; neither is used today. Checked again on 2026-12-21: `enforce_admins` and `https_enforced` are still false.
+
+## Q-10 Important-numbers post (W-67): 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. What should replace them?
+
+```yaml
+recommendation: "30 days and 365 days: the usual round figures for this kind of table. An agent then edits those two lines and removes the matching owner note in the post."
+options: ["1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Recommended", "1 month = 2,629,746 s, 1 year = 31,556,952 s (calendar averages)", "Leave the post as it is and close W-67"]
+category: "release"
+```
