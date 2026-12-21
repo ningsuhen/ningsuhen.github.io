@@ -256,7 +256,6 @@ reopen_if: "W-63 is dropped, or the LPM playground is re-exported without a pinn
 
 Findings 5 (three actions on Node 20, among them `actions/setup-node@v4` and `actions/cache@v4`) and 7 (`pnpm/action-setup` by tag in the write-token jobs of deploy.yml and visual-baseline.yml) land with W-63: pin each action to the commit of its current major. Finding 8 (the LPM playground fetches its model from a mutable bucket path and checks only the size) belongs to the project that exports the playground: its next export pins the model to a revision and checks a SHA-256, as the Listen engine does. The other seven are fixed in W-60.
 
-
 ## D-15 W-68 finding 7: list pages keep the square site default as og:image; standalone pages take their companion post's thumb
 
 ```yaml
@@ -271,7 +270,6 @@ reopen_if: "a dedicated square section image is designed, or the owner picks a d
 ```
 
 W-68 finding 7. Every live standalone page showed the draft-only default thumbnail as og:image even though its companion post carries its own square thumb. StandaloneShell now resolves the companion post (the data JSON's `post` field) and passes its built thumbnail URL through applyChrome to the social cards; pages without a companion post (lpm-playground) and the legacy injection path keep the default. The list pages have no single companion post, so they keep the square default — a crop of the site banner — as the site-level social image.
-
 
 ## D-16 W-70: navbar inline script accepted at 13.3 KB; fonts cached, CSS inline to avoid a flash
 

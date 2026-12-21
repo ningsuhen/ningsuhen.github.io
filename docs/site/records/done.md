@@ -304,7 +304,7 @@ where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
 done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
 ```
 
-Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. Once Q-1 is answered, write them to match the overview's Portfolio role and Interfaces.
+Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. It sat under done without ever being built; moved back on 2026-12-21.
 
 ## W-28 Audit which check:* and test:* scripts CI never runs, and record why
 
@@ -794,3 +794,29 @@ verify: ["a=100; b=169; u=fd7a; l=fe80; for ip in \"$a.101.102.103\" \"$u:115c:a
 ```
 
 Probed per category with one-file fixtures (`.tmp/e2e/leak-probe.sh`): home paths (mac, linux, windows, `~/`), RFC 1918 IPs, loopback ports, `.local`/`.lan`/`ts.net` hosts, emails, `../` links, AWS/GitHub/HF/OpenAI/Anthropic/Slack/JWT/PEM secrets and PNG/JPEG text chunks all fail as they should. Addresses in these ranges pass clean: Tailscale/CGNAT v4, Tailscale IPv6 (fd7a prefix), 169.254 link-local and fe80 link-local. The `private-ip` regex (line 48) covers RFC 1918 only, though the checker already treats `ts.net` hosts as internal. No literal addresses here: the checker scans docs/site.
+
+## W-76 Clear the new audit advisories: parse5 (high) and css-what (moderate)
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: "package.json, pnpm-workspace.yaml, pnpm-lock.yaml, scripts/split-fragment.mjs"
+done_when: "pnpm audit reports no parse5 advisory, css-what is cleared or its reason is written in pnpm-workspace.yaml, pnpm split-fragment still runs, and presubmit passes"
+verify: ["pnpm audit --json > .tmp/audit.json; jq -e '.advisories' .tmp/audit.json >/dev/null && ! jq -r '.advisories[].module_name' .tmp/audit.json | rg -qx parse5", "rg -q 'css-what' pnpm-workspace.yaml"]
+```
+
+`pnpm audit` on 2026-12-21 reports 10 advisories. parse5 7.3.0 (high) is a direct, exact-pinned dependency used only by `scripts/split-fragment.mjs`; the fix is 8.1.1 or later. css-what 6.2.2 (three moderate) is a build-time transitive of svgo; the fix is 8.1.0 or later. The glob and minimatch ones are already accepted (W-22, note in `pnpm-workspace.yaml`). If css-select cannot take css-what 8, say so in that note instead of forcing it.
+
+## W-77 CI: the playwright-env action still runs actions/cache v4 on Node 20
+
+```yaml
+size: "S"
+priority: "medium"
+covers: ["R-7"]
+where: ".github/actions/playwright-env/action.yml"
+done_when: "The action pins the same actions/cache commit as presubmit.yml and a presubmit run shows no Node 20 warning"
+verify: ["! rg -q 'actions/cache@[0-9a-f]+ # v4' .github"]
+```
+
+Presubmit on master warns that `actions/cache` v4.3.0 targets Node 20, which the runners force onto Node 24. The workflows already pin v6.1.0; only the composite action was missed, because Dependabot's `directory: /` did not look in `.github/actions/*`. Dependabot was turned off on 2026-12-21 (owner request, PR 327), so action pins are now updated by hand.
