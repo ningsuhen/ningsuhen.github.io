@@ -136,7 +136,7 @@
     "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0",
     "postcss-import": "^16.1.1",
-    "postcss-nesting": "^13.0.2"
+    "postcss-nesting": "^14.0.3"
   },
   "packageManager": "pnpm@10.34.9"
 }
