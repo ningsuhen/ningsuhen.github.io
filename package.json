@@ -131,7 +131,7 @@
     "@types/sanitize-html": "^2.16.2",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "pixelmatch": "^8.0.0",
     "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0",
