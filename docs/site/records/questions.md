@@ -28,6 +28,7 @@ Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-on
 ```yaml
 recommendation: "Leave as is: the one gitleaks hit is on a local branch never pushed (gpu-speed-test); a rewrite needs a force-push of the public history."
 options: ["Leave as is", "Rewrite history to remove them"]
+category: "release"
 ```
 
 Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
