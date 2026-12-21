@@ -51,8 +51,8 @@ size: "S"
 priority: "medium"
 covers: ["R-7"]
 where: "package.json, pnpm-workspace.yaml, pnpm-lock.yaml, scripts/split-fragment.mjs"
-done_when: "pnpm audit reports no parse5 or css-what advisory, pnpm split-fragment still runs, and presubmit passes"
-verify: ["pnpm audit --json > .tmp/audit.json; jq -e '.advisories' .tmp/audit.json >/dev/null && ! jq -r '.advisories[].module_name' .tmp/audit.json | rg -q '^(parse5|css-what)$'"]
+done_when: "pnpm audit reports no parse5 advisory, css-what is cleared or its reason is written in pnpm-workspace.yaml, pnpm split-fragment still runs, and presubmit passes"
+verify: ["pnpm audit --json > .tmp/audit.json; jq -e '.advisories' .tmp/audit.json >/dev/null && ! jq -r '.advisories[].module_name' .tmp/audit.json | rg -qx parse5", "rg -q 'css-what' pnpm-workspace.yaml"]
 ```
 
 `pnpm audit` on 2026-12-21 reports 10 advisories. parse5 7.3.0 (high) is a direct, exact-pinned dependency used only by `scripts/split-fragment.mjs`; the fix is 8.1.1 or later. css-what 6.2.2 (three moderate) is a build-time transitive of svgo; the fix is 8.1.0 or later. The glob and minimatch ones are already accepted (W-22, note in `pnpm-workspace.yaml`). If css-select cannot take css-what 8, say so in that note instead of forcing it.
