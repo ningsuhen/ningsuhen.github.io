@@ -8,7 +8,7 @@ mitigation: "`scripts/merge-pr.sh` refuses a red PR and arms auto-merge while ch
 rollback: "revert the squash commit, as #276 did for #274"
 ```
 
-Seen three times since November. #274 landed with `check` red and was reverted in #276 (a type error in `astro check` and a `check:report-history` timeout). #288 and #289 were both merged by the owner while `check` and both `test` shards showed FAILURE. The record does not say why they were merged red. Anything merged red may break `master` or the deploy.
+Seen repeatedly since November. #274 landed with `check` red and was reverted in #276 (a type error in `astro check` and a `check:report-history` timeout). #288 and #289 were both merged by the owner while `check` and both `test` shards showed FAILURE. The record does not say why they were merged red. On 2026-12-21 #321 and #327 merged before the test shards finished, and #323 (a CSS framework major) merged with `verify`, `test` and `check` failing: Pages could not deploy for about 20 minutes, until #327 reverted it. The live site kept the last good build. `scripts/merge-pr.sh` does not guard merges made on the web; only admin enforcement does (W-59, Q-9). Anything merged red may break `master` or the deploy.
 
 ## K-2 Embedded payloads re-introduce leaks and stall the deploy
 

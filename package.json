@@ -65,6 +65,7 @@
     "test:merge-pr": "sh scripts/test-merge-pr.sh",
     "test:sync": "sh scripts/test-sync-dev-next.sh",
     "test:pr-conflicts": "node --test scripts/test-pr-conflicts.mjs",
+    "test:pr-text": "node --test scripts/test-pr-text.mjs",
     "test:leaks": "node --test scripts/test-leak-rules.mjs",
     "test:leaks-embedded": "node --test scripts/test-leak-embedded.mjs && node --test scripts/test-leak-rules.mjs",
     "test:orphans": "node --test scripts/test-orphans.mjs",

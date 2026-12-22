@@ -7,12 +7,12 @@ summary: What this is, where it stands, and where to start.
 
 ## Verdict
 
-**A live personal site that passes its checks, with five open work items and no written vision yet.** The site is built and deployed on every merge to `master`. An audit on 2026-12-14 crawled the live site (145 pages, no broken internal link or asset), ran every check on a fresh build, and found one break: 24 dead source links on the AI economy report, since fixed and live (W-54). The owner owes six answers: the vision ([Q-1](#Q-1)), the history scan ([Q-3](#Q-3)), the email setting ([Q-6](#Q-6)), the PR descriptions ([Q-7](#Q-7)), the repository settings ([Q-9](#Q-9)) and two numbers in an old post ([Q-10](#Q-10)).
+**A live personal site that passes its checks, with four open work items and no written vision yet.** The site is built and deployed on every merge to `master`. An audit on 2026-12-14 crawled the live site (145 pages, no broken internal link or asset), ran every check on a fresh build, and found one break: 24 dead source links on the AI economy report, since fixed and live (W-54). The owner owes six answers: the vision ([Q-1](#Q-1)), the history scan ([Q-3](#Q-3)), the email setting ([Q-6](#Q-6)), the PR descriptions ([Q-7](#Q-7)), the repository settings ([Q-9](#Q-9)) and two numbers in an old post ([Q-10](#Q-10)).
 
 ### The verdict in five lines
 
 1. The site is live: posts, research reports, playground demos and ideas ([Plan](#plan)).
-2. Five items are open: W-59, W-61 and W-67 wait on owner answers, W-76 and W-77 are ready. The rest are closed, except W-26: its pages wait on Q-1, though the ledger still lists it done ([Plan](#plan)).
+2. Version 1 is four items: W-78 is ready; W-59, W-61 and W-67 wait on owner answers. W-26 (design pages) is left out and waits on Q-1 ([Plan](#plan)).
 3. The vision is the owner's to write, so it waits on [Q-1](#Q-1).
 4. Agents write the code; the owner approves posts in their own voice.
 5. Every change passes CI, including a leak scan, before it merges. An admin can still merge a red PR until W-59 lands (K-1).
@@ -28,7 +28,7 @@ The vision, readers and success measures. Requirements, architecture and the oth
 </Warn>
 
 <Warn title="Known gaps">
-Merges made on GitHub write the owner's personal address into public history (Q-6). Five merged PR descriptions carry a local path or machine-name fragments (W-61, Q-7). The site also answers plain HTTP, an admin can still merge a red PR, and GitHub secret scanning is off (W-59, Q-9). `pnpm audit` reports new advisories (W-76), and one CI step still targets Node 20 (W-77).
+Merges made on GitHub write the owner's personal address into public history (Q-6). Five merged PR descriptions carry a local path or machine-name fragments (W-61, Q-7). The site also answers plain HTTP, an admin can still merge a red PR, and GitHub secret scanning is off (W-59, Q-9). PR titles and descriptions are not scanned (W-78). Dependency update PRs are off; GitHub vulnerability alerts stay on. About 40 owner notes across 13 posts wait for the owner.
 </Warn>
 
 ### How to read this

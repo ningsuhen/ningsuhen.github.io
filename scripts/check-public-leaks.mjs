@@ -6,6 +6,7 @@
 // reads the primary checkout's copy. Every tracked text file is scanned (scripts/, .github/, the rest of src/
 // and the root configs included), minus the named fixtures below.
 // Run: pnpm check:leaks (after pnpm build). Scan any export folder: node scripts/check-public-leaks.mjs <dir>
+// PR title and description (.github/workflows/pr-text.yml): node scripts/check-public-leaks.mjs --pr-text
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -408,6 +409,38 @@ function* walk(dir) {
 	}
 }
 
+/**
+ * The rules hit in a pull request's title and description, held to the same set as the public docs. Returns
+ * rule and field only, never the matched text: the CI log is public.
+ */
+function scanPrText({ title, body }) {
+	return Object.entries({ title, body }).flatMap(([field, text]) => {
+		const rules = new Set(scanLines(text ?? "", "", { docs: true, binary: false }).map((p) => p.rule));
+		return [...rules].map((rule) => ({ rule, field }));
+	});
+}
+
+/** `--pr-text`: reads the pull request from the Actions event file, so its text never passes through a shell. */
+function checkPrText() {
+	let pr;
+	try {
+		pr = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).pull_request;
+	} catch {
+		// Not printed: a JSON parse error quotes its input.
+	}
+	if (typeof pr?.title !== "string") {
+		console.error("check:leaks: no pull request in the event file (GITHUB_EVENT_PATH)");
+		process.exit(2);
+	}
+	const found = scanPrText(pr);
+	for (const p of found) console.log(`FAIL [${p.rule}] PR ${p.field}`);
+	if (found.length) {
+		console.log("\nRemove it from the title or description; the edit reruns this check. The old revision stays readable until you delete it from the edit history.");
+		process.exit(1);
+	}
+	console.log("PASS: PR title and description clean.");
+}
+
 function main() {
 	const failures = selfTest();
 	if (failures.length) {
@@ -415,6 +448,7 @@ function main() {
 		process.exit(2);
 	}
 	const arg = process.argv[2];
+	if (arg === "--pr-text") return checkPrText();
 	const targets = [];
 	if (arg) {
 		const dir = path.resolve(arg);
@@ -468,4 +502,4 @@ function main() {
 // Run only when invoked directly, so the decoder can be imported by the unit test without scanning the repo.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
-export { decodePayload, scanEmbedded, scanLines, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES, resolveDenylist, readDenylist, trackedScanTargets, isCoveredByDirs, NAMED_FIXTURES };
+export { decodePayload, scanEmbedded, scanLines, scanPrText, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES, resolveDenylist, readDenylist, trackedScanTargets, isCoveredByDirs, NAMED_FIXTURES };
