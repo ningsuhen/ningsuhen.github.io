@@ -43,17 +43,3 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 ```
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
-
-## W-79 Sync agent installs dependencies under launchd
-
-```yaml
-size: "S"
-priority: "high"
-where: "scripts/lib/ensure-deps.sh, scripts/test-sync-dev-next.sh"
-done_when: "ensure_deps finds pnpm through nvm when PATH has none; test:sync covers it and passes; a run with launchd's bare PATH installs"
-verify: ["pnpm -s test:sync"]
-```
-
-Severity: major (the local preview's dependencies stopped updating). The sync agent runs under launchd with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`; `pnpm` lives under nvm, so `ensure_deps` fails with "command not found" whenever the lockfile changes, and the script still exits 0. Load nvm in the shared helper, as `dev-server.sh` does: no `PATH` line in the plist (it would pin one node version) and no reinstall.
-
-After the merge: check the sync log once for a successful install in the primary checkout.
