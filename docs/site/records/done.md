@@ -833,3 +833,17 @@ verify: ["pnpm -s test:pr-text", "rg -q edited .github/workflows/pr-text.yml"]
 ```
 
 Split from W-61; needs no owner answer. Own workflow: `presubmit.yml` does not rerun on description edits. Title and body are untrusted: pass them as environment variables, never interpolated into shell. `contents: read` only. Making the check required is a repository setting and needs the owner's yes (not Q-9). Run the rules locally before opening a PR: CI sees the text once it is public.
+
+## W-79 Sync agent installs dependencies under launchd
+
+```yaml
+size: "S"
+priority: "high"
+where: "scripts/lib/ensure-deps.sh, scripts/test-sync-dev-next.sh"
+done_when: "ensure_deps finds pnpm through nvm when PATH has none; test:sync covers it and passes; a run with launchd's bare PATH installs"
+verify: ["pnpm -s test:sync"]
+```
+
+Severity: major (the local preview's dependencies stopped updating). The sync agent runs under launchd with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`; `pnpm` lives under nvm, so `ensure_deps` fails with "command not found" whenever the lockfile changes, and the script still exits 0. Load nvm in the shared helper, as `dev-server.sh` does: no `PATH` line in the plist (it would pin one node version) and no reinstall.
+
+After the merge: check the sync log once for a successful install in the primary checkout.

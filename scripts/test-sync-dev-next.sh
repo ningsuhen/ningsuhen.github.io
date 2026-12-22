@@ -65,5 +65,29 @@ else
 	fails=$((fails + 1))
 fi
 
-rm -f out1 out2
+# --- case 3: with no pnpm on PATH (a launchd job), ensure_deps loads it through nvm ---
+cd "$work" || exit 1
+mkdir -p nvm/bin dep
+printf 'PATH="%s/nvm/bin:$PATH"\n' "$work" >nvm/nvm.sh
+printf '#!/bin/sh\nexit 0\n' >nvm/bin/pnpm
+chmod +x nvm/bin/pnpm
+echo lock >dep/pnpm-lock.yaml
+# Same shell options as sync-dev-next.sh, and the bare PATH launchd gives.
+deps() {
+	env PATH=/usr/bin:/bin NVM_DIR="$1" /bin/sh -c 'set -euf; . "$1"; ensure_deps "$2"' sh "$top/scripts/lib/ensure-deps.sh" "$work/dep"
+}
+if deps "$work/no-nvm" >out3 2>&1 || [ -e dep/node_modules/.dev-server-lock-hash ]; then
+	echo "FAIL reported an install with neither pnpm nor nvm"
+	fails=$((fails + 1))
+else
+	echo "ok   fails, unstamped, with neither pnpm nor nvm"
+fi
+if deps "$work/nvm" >out4 2>&1 && [ -s dep/node_modules/.dev-server-lock-hash ]; then
+	echo "ok   finds pnpm through nvm when PATH has none"
+else
+	echo "FAIL did not find pnpm through nvm:"
+	sed 's/^/    /' out4
+	fails=$((fails + 1))
+fi
+
 [ "$fails" -eq 0 ]
