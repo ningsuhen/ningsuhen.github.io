@@ -7,7 +7,7 @@
 // and the root configs included), minus the named fixtures below.
 // Run: pnpm check:leaks (after pnpm build). Scan any export folder: node scripts/check-public-leaks.mjs <dir>
 // PR title and description (.github/workflows/pr-text.yml): node scripts/check-public-leaks.mjs --pr-text
-import{ execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -502,4 +502,4 @@ function main() {
 // Run only when invoked directly, so the decoder can be imported by the unit test without scanning the repo.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
-export { decodePayload, scanEmbedded, scanLines, scanPrText,scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES, resolveDenylist, readDenylist, trackedScanTargets, isCoveredByDirs, NAMED_FIXTURES };
+export { decodePayload, scanEmbedded, scanLines, scanPrText, scanFile, imageMetadata, selfTest, walk, isIgnoredOutput, B64_BLOBS, RULES, resolveDenylist, readDenylist, trackedScanTargets, isCoveredByDirs, NAMED_FIXTURES };
