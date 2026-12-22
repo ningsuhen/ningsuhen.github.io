@@ -820,3 +820,16 @@ verify: ["! rg -q 'actions/cache@[0-9a-f]+ # v4' .github"]
 ```
 
 Presubmit on master warns that `actions/cache` v4.3.0 targets Node 20, which the runners force onto Node 24. The workflows already pin v6.1.0; only the composite action was missed, because Dependabot's `directory: /` did not look in `.github/actions/*`. Dependabot was turned off on 2026-12-21 (owner request, PR 327), so action pins are now updated by hand.
+
+## W-78 Scan PR titles and descriptions for leaks in CI
+
+```yaml
+size: "M"
+priority: "high"
+covers: ["R-1"]
+where: ".github/workflows/pr-text.yml, scripts/check-public-leaks.mjs, scripts/test-pr-text.mjs, package.json"
+done_when: "pr-text runs the leak rules on PR title and body (open, edit, reopen, push), prints rule names only, installs nothing, cancels superseded runs; test:pr-text passes; green on the PR"
+verify: ["pnpm -s test:pr-text", "rg -q edited .github/workflows/pr-text.yml"]
+```
+
+Split from W-61; needs no owner answer. Own workflow: `presubmit.yml` does not rerun on description edits. Title and body are untrusted: pass them as environment variables, never interpolated into shell. `contents: read` only. Making the check required is a repository setting and needs the owner's yes (not Q-9). Run the rules locally before opening a PR: CI sees the text once it is public.
