@@ -8,7 +8,17 @@ ensure_deps() {
 		return 0
 	fi
 	echo "deps: pnpm-lock.yaml changed or stamp missing, running pnpm install --frozen-lockfile"
-	(cd "$_ed_root" && pnpm install --frozen-lockfile) || return 1
+	# launchd gives jobs a bare PATH and pnpm lives under nvm. Load nvm in a subshell: it is not
+	# `set -eu` safe, and its changes stay out of the caller.
+	(
+		set +euf
+		cd "$_ed_root" || exit 1
+		if ! command -v pnpm >/dev/null 2>&1; then
+			_ed_nvm="${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+			[ -s "$_ed_nvm" ] && . "$_ed_nvm" >/dev/null 2>&1
+		fi
+		pnpm install --frozen-lockfile
+	) || return 1
 	mkdir -p "$_ed_root/node_modules"
 	printf '%s\n' "$_ed_hash" >"$_ed_stamp"
 }
