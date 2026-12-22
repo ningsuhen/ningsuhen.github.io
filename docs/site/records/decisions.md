@@ -283,3 +283,20 @@ reopen_if: "the navbar drops shadow DOM, or the lead accepts a first-load flash 
 ```
 
 W-70. Serving the two Roboto faces as cached /fonts/*.woff2 files instead of base64 data: URIs cut the inline navbar script from 68 KB to 13.3 KB; the remainder is the navbar's own CSS and JS, kept inline so the shadow-DOM bar renders without a flash. The done_when asked for 10 KB or less; the lead accepted 13.3 KB on 2026-12-19 and left the 3 KB gap as a follow-up rather than take a flash regression.
+
+## D-17 Version 1 scope: finish the four open items; no new features
+
+```yaml
+date: "2026-12-21"
+instead_of: "keeping the design pages and more CI checks in version 1"
+options:
+  - name: "A weekly dependency audit in CI"
+    rejected_because: "GitHub vulnerability alerts are on, which already watches with no PRs and no CI runs"
+  - name: "Run the accessibility check in CI"
+    rejected_because: "adds minutes to every run on the day the owner cut CI spend; the local check stays"
+  - name: "Keep the architecture and interface pages in version 1"
+    rejected_because: "they wait on the vision (Q-1) and the site ships without them"
+reopen_if: "the owner writes the vision, turns alerts off, or an accessibility regression reaches the live site"
+```
+
+Version 1 is W-59 (settings), W-61 and W-78 (PR text clean and scanned) and W-67 (two numbers). W-26 stays out. Brainstorm, 2026-12-21. Legs: codex failed(spawn) · agy failed(spawn_cap) · claude ok, verdict: build the PR scan and a weekly audit, drop the design pages. One verdict only, so thin. The audit and the accessibility step were dropped by the lead: the brief wrongly said nothing watched dependencies.
