@@ -43,16 +43,3 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 ```
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
-
-## W-78 Scan PR titles and descriptions for leaks in CI
-
-```yaml
-size: "M"
-priority: "high"
-covers: ["R-1"]
-where: ".github/workflows/pr-text.yml, scripts/check-public-leaks.mjs, scripts/test-pr-text.mjs, package.json"
-done_when: "pr-text runs the leak rules on PR title and body (open, edit, reopen, push), prints rule names only, installs nothing, cancels superseded runs; test:pr-text passes; green on the PR"
-verify: ["pnpm -s test:pr-text", "rg -q edited .github/workflows/pr-text.yml"]
-```
-
-Split from W-61; needs no owner answer. Own workflow: `presubmit.yml` does not rerun on description edits. Title and body are untrusted: pass them as environment variables, never interpolated into shell. `contents: read` only. Making the check required is a repository setting and needs the owner's yes (not Q-9). Run the rules locally before opening a PR: CI sees the text once it is public.
