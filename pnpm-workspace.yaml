@@ -1,11 +1,8 @@
 packages:
   - '.'
-# The 5 moderate pnpm audit advisories left (glob/minimatch) are build-time transitive
-# deps of build tooling (stylus, @swup/astro via microbundle / @rollup/plugin-commonjs,
-# shelljs) and never ship to readers. The overrides below hold them at the majors those
-# tools resolve; the patched versions are major bumps (glob 7/10 -> 13/14, minimatch
-# 9 -> 11) the tooling does not adopt. See W-22.
-# css-what (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff; patched in 8.1.0) is deliberately NOT
+# glob@^10 is forced to 14 (and with it minimatch 11) past stylus's ^10.4.5: glob 10 carries moderate
+# advisories and no stylus release has moved yet. stylus only calls glob.sync, for wildcard @import.
+# css-what (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4; patched in 8.1.0) is NOT
 # overridden: css-select 4.3.0 needs css-what ^6.0.1 and css-select 6.0.0 needs ^7.0.0, and
 # css-what 8 is ESM-only (Node >=20.19) while css-select 4 loads css-what with require().
 # Forcing 8.x would break those ranges, so the moderate advisory stays until svgo ships a
@@ -23,10 +20,9 @@ overrides:
   "@babel/core": ^7.29.6
   "@babel/plugin-transform-modules-systemjs": ^7.29.4
   "picomatch@^4": ^4.0.4
-  "glob@^10": ^10.5.0
+  "glob@^10": ^14.0.6
   "minimatch@^3": ^3.1.4
   "minimatch@^5": ^5.1.8
-  "minimatch@^9": ^9.0.7
   "brace-expansion@^1": ^1.1.21
   "brace-expansion@^2": ^2.1.7
   "rollup@^2": ^2.80.0
