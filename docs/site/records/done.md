@@ -835,3 +835,15 @@ verify: ["pnpm -s test:sync"]
 Severity: major (the local preview's dependencies stopped updating). The sync agent runs under launchd with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`; `pnpm` lives under nvm, so `ensure_deps` fails with "command not found" whenever the lockfile changes, and the script still exits 0. Load nvm in the shared helper, as `dev-server.sh` does: no `PATH` line in the plist (it would pin one node version) and no reinstall.
 
 After the merge: check the sync log once for a successful install in the primary checkout.
+
+## W-80 Clear the glob and minimatch audit findings; retire builder leftovers
+
+```yaml
+size: "S"
+priority: "medium"
+where: "pnpm-workspace.yaml, pnpm-lock.yaml"
+done_when: "pnpm audit shows no glob, minimatch, domutils or postcss-selector-parser finding; the css-what findings left are explained in pnpm-workspace.yaml; build and browser checks pass in CI on the PR"
+verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|.module_name|select(IN(\"glob\",\"minimatch\",\"domutils\",\"postcss-selector-parser\"))]|length')\" = 0"]
+```
+
+`glob@^10` forced to 14 (only `stylus` uses it). Advisories published 2026-12-22 added `domutils` (forced to 4.1 past `css-select`) and `postcss-selector-parser` (floor 7.1.8). Audit: only `css-what` is left. Leftover worktrees checked 2026-12-22, nothing to land: Kai's 15 staged files are on master or replaced by newer text (W-56, W-68); Uma's record edits are W-72 (done); sdlc-v3 is the template v3 upgrade (W-58); Faye's 7 files are draft test scaffolds. Nothing was deleted.

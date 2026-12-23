@@ -86,13 +86,3 @@ recommendation: "30 days and 365 days: the usual round figures for this kind of 
 options: ["1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Recommended", "1 month = 2,629,746 s, 1 year = 31,556,952 s (calendar averages)", "Leave the post as it is and close W-67"]
 category: "release"
 ```
-
-## Q-11 The sync and audit fixes go up tonight as one pull request to master, and merging it redeploys the public site. Who merges it once every check is green? Recommend: agents.
-
-```yaml
-recommendation: "Agents merge it: it touches the sync script, its test and two dependency files, and a merge commit can be reverted. Until it is merged, the sync fix does not run from master and the glob and minimatch findings stay open."
-options: ["Agents merge it when every check is green", "I will merge it myself"]
-category: "production"
-```
-
-Filed at runtime by claude/integration-e9cd-pane-15030 on 2026-12-22; not in the record yet.
