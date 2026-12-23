@@ -17,7 +17,8 @@ ensure_deps() {
 			_ed_nvm="${NVM_DIR:-$HOME/.nvm}/nvm.sh"
 			[ -s "$_ed_nvm" ] && . "$_ed_nvm" >/dev/null 2>&1
 		fi
-		pnpm install --frozen-lockfile
+		# No terminal under launchd: pnpm aborts instead of asking before it rebuilds node_modules.
+		pnpm install --frozen-lockfile --config.confirmModulesPurge=false
 	) || return 1
 	mkdir -p "$_ed_root/node_modules"
 	printf '%s\n' "$_ed_hash" >"$_ed_stamp"
