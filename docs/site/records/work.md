@@ -1,5 +1,18 @@
 # Work
 
+## W-26 Write the Architecture and Design pages per D-55 once the owner's vision (Q-1) is answered
+
+```yaml
+size: "L"
+priority: "medium"
+needs: ["Q-1"]
+where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
+done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
+verify: ["test -f docs/site/pages/architecture.mdx && test -f docs/site/pages/ui.mdx && ! rg -q '^status: na' docs/site/pages/architecture.mdx docs/site/pages/ui.mdx"]
+```
+
+Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. It sat under done without ever being built; moved back on 2026-12-21.
+
 ## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
 
 ```yaml
@@ -43,3 +56,29 @@ verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-e
 ```
 
 Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
+
+## W-79 Sync agent installs dependencies under launchd
+
+```yaml
+size: "S"
+priority: "high"
+where: "scripts/lib/ensure-deps.sh, scripts/test-sync-dev-next.sh"
+done_when: "ensure_deps finds pnpm through nvm when PATH has none; test:sync covers it and passes; a run with launchd's bare PATH installs"
+verify: ["pnpm -s test:sync"]
+```
+
+Severity: major (the local preview's dependencies stopped updating). The sync agent runs under launchd with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`; `pnpm` lives under nvm, so `ensure_deps` fails with "command not found" whenever the lockfile changes, and the script still exits 0. Load nvm in the shared helper, as `dev-server.sh` does: no `PATH` line in the plist (it would pin one node version) and no reinstall.
+
+After the merge: check the sync log once for a successful install in the primary checkout.
+
+## W-80 Clear the glob and minimatch audit findings; retire builder leftovers
+
+```yaml
+size: "S"
+priority: "medium"
+where: "pnpm-workspace.yaml, pnpm-lock.yaml"
+done_when: "pnpm audit shows no glob, minimatch, domutils or postcss-selector-parser finding; the css-what findings left are explained in pnpm-workspace.yaml; build and browser checks pass in CI on the PR"
+verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|.module_name|select(IN(\"glob\",\"minimatch\",\"domutils\",\"postcss-selector-parser\"))]|length')\" = 0"]
+```
+
+`glob@^10` forced to 14 (only `stylus` uses it). Advisories published 2026-12-22 added `domutils` (forced to 4.1 past `css-select`) and `postcss-selector-parser` (floor 7.1.8). Audit: only `css-what` is left. Leftover worktrees checked 2026-12-22, nothing to land: Kai's 15 staged files are on master or replaced by newer text (W-56, W-68); Uma's record edits are W-72 (done); sdlc-v3 is the template v3 upgrade (W-58); Faye's 7 files are draft test scaffolds. Nothing was deleted.
