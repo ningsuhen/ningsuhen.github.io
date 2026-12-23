@@ -300,3 +300,20 @@ reopen_if: "the owner writes the vision, turns alerts off, or an accessibility r
 ```
 
 Version 1 is W-59 (settings), W-61 and W-78 (PR text clean and scanned) and W-67 (two numbers). W-26 stays out. Brainstorm, 2026-12-21. Legs: codex failed(spawn) · agy failed(spawn_cap) · claude ok, verdict: build the PR scan and a weekly audit, drop the design pages. One verdict only, so thin. The audit and the accessibility step were dropped by the lead: the brief wrongly said nothing watched dependencies.
+
+## D-18 Version 1 lands in two lanes, with done-tests that cannot pass early
+
+```yaml
+date: "2026-12-22"
+instead_of: "leaving the done-tests and the version 1 list as they were"
+options:
+  - name: "Keep the list as it was"
+    rejected_because: "the W-61 test read one of five pull requests and the W-80 test named two packages, so both could close while broken"
+  - name: "Close version 1 now and move owner-gated items out"
+    rejected_because: "the open items are leaks and safety settings"
+  - name: "A weekly dependency audit in CI"
+    rejected_because: "D-17: GitHub vulnerability alerts already watch"
+reopen_if: "the owner leaves the questions unanswered and wants version 1 closed anyway"
+```
+
+Version 1 is W-59, W-61, W-67 and W-81, in two lanes that run side by side: site files (W-79, W-80, then W-67 once Q-10 is answered) and live settings or PR text (W-59, W-61; no build). It is finished when master is green and deployed, the settings read back live, pnpm audit shows no unexplained high, and the owner questions are answered. W-26 stays out. Brainstorm, 2026-12-22. Legs: codex failed(spawn_cap) · agy failed(spawn_cap) · claude ok O3. One verdict, so thin. Its weekly audit step was dropped: D-17 stands.

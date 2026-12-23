@@ -1,0 +1,13 @@
+# SlopCodeBench slop counts per area and rule. This file can only shrink:
+# `arta sdlc slop check` fails on any increase or new row; `--update` refuses an increase.
+# Exception: erosion is measured but not gated; it can increase freely.
+.githooks	shellcheck:SC2148	1
+scripts	shellcheck:SC1071	1
+scripts	shellcheck:SC1090	1
+scripts	shellcheck:SC1091	1
+scripts	shellcheck:SC2012	1
+scripts	shellcheck:SC2016	2
+scripts	shellcheck:SC2034	1
+scripts	shellcheck:SC2103	1
+scripts	shellcheck:SC2148	1
+scripts	shellcheck:SC2164	3

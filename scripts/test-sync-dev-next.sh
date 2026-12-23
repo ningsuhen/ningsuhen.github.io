@@ -69,7 +69,8 @@ fi
 cd "$work" || exit 1
 mkdir -p nvm/bin dep
 printf 'PATH="%s/nvm/bin:$PATH"\n' "$work" >nvm/nvm.sh
-printf '#!/bin/sh\nexit 0\n' >nvm/bin/pnpm
+# Like the real one without a terminal: fails unless told not to ask before purging node_modules.
+printf '#!/bin/sh\ncase "$*" in *confirmModulesPurge=false*) exit 0 ;; esac\nexit 1\n' >nvm/bin/pnpm
 chmod +x nvm/bin/pnpm
 echo lock >dep/pnpm-lock.yaml
 # Same shell options as sync-dev-next.sh, and the bare PATH launchd gives.

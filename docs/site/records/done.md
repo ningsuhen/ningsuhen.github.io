@@ -294,18 +294,6 @@ priority: "medium"
 where: "src/content/posts/"
 ```
 
-## W-26 Write the Architecture and Design pages per D-55 once the owner's vision (Q-1) is answered
-
-```yaml
-size: "L"
-priority: "medium"
-needs: ["Q-1"]
-where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
-done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
-```
-
-Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. It sat under done without ever being built; moved back on 2026-12-21.
-
 ## W-28 Audit which check:* and test:* scripts CI never runs, and record why
 
 ```yaml
