@@ -21,6 +21,8 @@ options: ["Yes, enforce for admins", "No, keep the admin override"]
 answer: "Yes, enforce for admins"
 ```
 
+Superseded 2026-12-24 by the owner's portfolio decision D-83: the admin bypass always stays. Admin enforcement is not to be turned on; agents never merge past a failed or unfinished check.
+
 Today an admin can merge a PR whose checks are red.
 
 Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-only break-glass that is switched back in the same sitting · agy failed(trust). Both legs that ran say enforce. Agents could not apply it: the permission classifier refused the settings change, so it needs your click.
