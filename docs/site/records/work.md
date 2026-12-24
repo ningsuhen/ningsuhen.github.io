@@ -6,8 +6,8 @@
 size: "L"
 priority: "medium"
 needs: ["Q-1"]
-blocked: "gate"
 where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
+run_by: "person"
 done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
 verify: ["test -f docs/site/pages/architecture.mdx && test -f docs/site/pages/ui.mdx && ! rg -q '^status: na' docs/site/pages/architecture.mdx docs/site/pages/ui.mdx"]
 ```
@@ -34,9 +34,9 @@ Severity: major. (1) Q-2 is answered "Yes, enforce for admins", but on 2026-12-1
 size: "S"
 priority: "high"
 needs: ["Q-7"]
-blocked: "gate"
 covers: ["R-1"]
 where: "docs/site/records/work.md"
+run_by: "person"
 done_when: "PRs 62, 73, 76, 79 and 85 pass the leak rules and their old revisions are deleted"
 verify: ["mkdir -p .tmp && f=.tmp/w61-pr-event.json && for n in 62 73 76 79 85; do gh api repos/ningsuhen/ningsuhen.github.io/pulls/$n --jq \"{pull_request:{title:.title,body:.body}}\" >$f && GITHUB_EVENT_PATH=$f node scripts/check-public-leaks.mjs --pr-text || exit 1; done"]
 tags: ["bug"]
