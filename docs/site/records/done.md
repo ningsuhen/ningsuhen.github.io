@@ -677,6 +677,20 @@ draft: true
 
 Severity: minor. `ArchivePanel.svelte` rows have a min height and no vertical padding, so a title that wraps touches the next row: at 1280 px the "LPM: a small model as a function call..." row, at 375 px most rows, which read as one uneven block. A filtered archive (`/archive/?tag=Rust`, `?category=Research`) looks like the full archive with fewer rows: nothing names the filter or clears it; the empty filter state already has a "Show all posts" link.
 
+## W-67 Important numbers post: month and year in seconds are wrong
+
+```yaml
+size: "S"
+priority: "medium"
+needs: ["Q-10"]
+covers: ["R-11"]
+where: "src/content/posts/important-numbers-every-programmer-should-know"
+done_when: "Time Units gives 1 month as 2,592,000 s and 1 year as 31,536,000 s, after the owner confirms the change"
+verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-every-programmer-should-know"]
+```
+
+Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
+
 ## W-68 UI and docs papercuts from the 12-18 end-to-end pass
 
 ```yaml
