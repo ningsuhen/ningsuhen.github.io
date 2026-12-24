@@ -6,6 +6,7 @@
 size: "L"
 priority: "medium"
 needs: ["Q-1"]
+blocked: "gate"
 where: "docs/site/pages/architecture.mdx, docs/site/pages/ui.mdx"
 done_when: "architecture.mdx and ui.mdx are written (no longer status: na) and match the overview's Portfolio role and Interfaces sections."
 verify: ["test -f docs/site/pages/architecture.mdx && test -f docs/site/pages/ui.mdx && ! rg -q '^status: na' docs/site/pages/architecture.mdx docs/site/pages/ui.mdx"]
