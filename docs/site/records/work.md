@@ -89,6 +89,6 @@ verify: ["test -f pnpm-lock.yaml && ! rg -q \"css-what@[1-7]\\.\" pnpm-lock.yaml
 size: "S"
 priority: "low"
 where: "CLAUDE.md"
-done_when: "CLAUDE.md names the pr-text workflow in its CI bullet, and its dev server lines match the service that serves port 8050 today, or say that none runs"
+done_when: "CLAUDE.md names the pr-text workflow in its CI bullet, and its dev server lines say a local service supervisor (name no private tool) runs scripts/dev-server.sh on port 8050, replacing the old LaunchAgent wording, once that port answers"
 verify: ["rg -q \"pr-text\" CLAUDE.md"]
 ```
