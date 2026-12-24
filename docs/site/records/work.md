@@ -34,6 +34,7 @@ Severity: major. (1) Q-2 is answered "Yes, enforce for admins", but on 2026-12-1
 size: "S"
 priority: "high"
 needs: ["Q-7"]
+blocked: "gate"
 covers: ["R-1"]
 where: "docs/site/records/work.md"
 done_when: "PRs 62, 73, 76, 79 and 85 pass the leak rules and their old revisions are deleted"
@@ -43,20 +44,6 @@ repro: "gh pr view 79 --json body --jq .body | rg -c '/Users/' prints a count ab
 ```
 
 Severity: major (leak, low sensitivity, public since October). The no-leaks rule covers PR text; the CI scan for new PRs is W-78. A sweep of all 307 PR titles and bodies on 2026-12-14 found five: #79 holds a local absolute path; #62, #73 and #85 quote a scan command whose pattern names a machine and a home-relative folder; #76 holds a home-relative path. Issue bodies, 69 issue comments, 5 review comments, the discussion and 4,853 lines of commit messages are clean. Editing a body leaves the old revision readable until the owner deletes it (Q-7).
-
-## W-67 Important numbers post: month and year in seconds are wrong
-
-```yaml
-size: "S"
-priority: "medium"
-needs: ["Q-10"]
-covers: ["R-11"]
-where: "src/content/posts/important-numbers-every-programmer-should-know"
-done_when: "Time Units gives 1 month as 2,592,000 s and 1 year as 31,536,000 s, after the owner confirms the change"
-verify: ["! rg -q '18,144,000|217,728,000' src/content/posts/important-numbers-every-programmer-should-know"]
-```
-
-Severity: major (a published number is wrong). Lines 90 and 91 of the post source: 1 month = 18,144,000 s is 30 weeks, and 1 year = 217,728,000 s is twelve of those. 30 days is 2,592,000 s and 365 days is 31,536,000 s. The week line (604,800) is right. The post is the owner's from 2015: confirm with the owner before changing it.
 
 ## W-81 Web merges stop publishing the owner's email
 
