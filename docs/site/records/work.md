@@ -58,3 +58,14 @@ verify: ["git fetch -q origin master && git log -1 --merges --format=%ae origin/
 ```
 
 Severity: major (every web merge writes a personal address into public history, R-1). The owner's account setting, so agents only prove it. If Q-6 is answered no, close as declined. Turn it on before the next merge to master, or that merge adds one more.
+
+## W-82 CI secret scan reads every commit and fails when it reads too few
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-1"]
+where: ".github/workflows/presubmit.yml"
+done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
+verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
+```

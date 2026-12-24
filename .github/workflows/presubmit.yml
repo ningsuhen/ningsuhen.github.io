@@ -184,10 +184,36 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      # Run steps, not gitleaks-action: the action scans first parents only, so it never reads commits that
+      # arrive through a merge. This scans the whole range and fails when gitleaks reads fewer than it holds.
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          tarball="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$tarball" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Scan for secrets
+        env:
           GITLEAKS_CONFIG: .gitleaks.toml
+          # A pull request: every commit it adds. A push to master: every commit the push adds.
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          set -euo pipefail
+          log=$(mktemp)
+          gitleaks git --redact --no-color --no-banner -l info --log-opts="$RANGE" . 2>&1 | tee "$log"
+          # Commits that add lines: gitleaks skips some delete-only ones.
+          want=$(git log --no-merges --numstat --format='@%H' "$RANGE" | awk '/^@/{c=$0;next} $1~/^[0-9]+$/ && $1>0 {s[c]=1} END{n=0; for(k in s)n++; print n}')
+          got=$(grep -oE '[0-9]+ commits scanned' "$log" | tail -1 | cut -d' ' -f1 || true)
+          if grep -q ' ERR ' "$log" || [ "${got:-0}" -lt "$want" ]; then
+            echo "::error::secret scan unproven: ${got:-no} commits scanned, $want expected (or gitleaks logged ERR)"
+            exit 1
+          fi
 
   # The single required status for the checks: fails unless verify and every test shard passed.
   check:
