@@ -98,3 +98,11 @@ options: ["1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Re
 category: "release"
 answer: "1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Recommended"
 ```
+
+## Q-12 Q-3 check: you chose to rewrite public history. A page click cannot start that, so confirm or drop it. It would remove a real home path (3 commits), a host name pattern (2) and your personal address as author (about 450 commits). It means a force-push of master with branch protection off for the push, and most commit IDs change. GitHub keeps the old commits behind merged PRs until its Support purges them, and clones or forks keep them for good. Which?
+
+```yaml
+options: ["Drop it: leave history as it is (Recommended)", "Go ahead: I will type yes in the site lead's pane"]
+recommended: "Drop it: leave history as it is (Recommended)"
+category: "release"
+```
