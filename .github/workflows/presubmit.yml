@@ -186,6 +186,7 @@ jobs:
           persist-credentials: false
       # Run steps, not gitleaks-action: the action scans first parents only, so it never reads commits that
       # arrive through a merge. This scans the whole range and fails when gitleaks reads fewer than it holds.
+      # Merges are diffed against their first parent, so text added while resolving a conflict is read too.
       - name: Install gitleaks
         env:
           VERSION: 8.30.1
@@ -206,9 +207,9 @@ jobs:
         run: |
           set -euo pipefail
           log=$(mktemp)
-          gitleaks git --redact --no-color --no-banner -l info --log-opts="$RANGE" . 2>&1 | tee "$log"
-          # Commits that add lines: gitleaks skips some delete-only ones.
-          want=$(git log --no-merges --numstat --format='@%H' "$RANGE" | awk '/^@/{c=$0;next} $1~/^[0-9]+$/ && $1>0 {s[c]=1} END{n=0; for(k in s)n++; print n}')
+          gitleaks git --redact --no-color --no-banner -l info --log-opts="--diff-merges=first-parent $RANGE" . 2>&1 | tee "$log"
+          # Commits that add lines, merges included: gitleaks skips some delete-only ones.
+          want=$(git log --diff-merges=first-parent --numstat --format='@%H' "$RANGE" | awk '/^@/{c=$0;next} $1~/^[0-9]+$/ && $1>0 {s[c]=1} END{n=0; for(k in s)n++; print n}')
           got=$(grep -oE '[0-9]+ commits scanned' "$log" | tail -1 | cut -d' ' -f1 || true)
           if grep -q ' ERR ' "$log" || [ "${got:-0}" -lt "$want" ]; then
             echo "::error::secret scan unproven: ${got:-no} commits scanned, $want expected (or gitleaks logged ERR)"
