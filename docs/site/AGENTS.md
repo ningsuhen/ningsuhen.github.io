@@ -25,3 +25,6 @@
 - Risk or decision `applies: "glob"`: `brief` lists it for a `where` that meets it.
 
 <!-- template-content: 5 -->
+
+## Page guides
+`arta sdlc explain PAGE` prints each page's guide (the section for it in `guides.md`).
