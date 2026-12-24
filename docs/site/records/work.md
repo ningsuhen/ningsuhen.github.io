@@ -69,3 +69,14 @@ where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
+
+## W-83 Clear the three moderate css-what advisories in the build tooling
+
+```yaml
+size: "S"
+priority: "low"
+covers: ["R-7"]
+where: "package.json, pnpm-lock.yaml"
+done_when: "pnpm-lock.yaml holds no css-what below 8.1.0 and the integration PR is green; css-select 5 (under svgo) asks for css-what 6, so check the minified SVG output if you override it"
+verify: ["test -f pnpm-lock.yaml && ! rg -q \"css-what@[1-7]\\.\" pnpm-lock.yaml"]
+```
