@@ -37,6 +37,8 @@ category: "release"
 answer: "Rewrite history to remove them"
 ```
 
+Dropped 2026-12-24 by the owner's answer to Q-12: history stays as it is; no rewrite.
+
 Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
 
 - FIXTURE: a06ab9d, 7d2b8f4 (denylist file name in docs), 4d1aeb5, 4b574b4 (leak-rule test fixtures), 998cc3e, 851f861, 303cc89 (embedded-payload test fake home), b633710, 3f7b2dd (draft-page test fixture), 90e19a4, 24ffa04 (hook rule regex), edbf530, d57ed94, 7856fa6 (leak rule regex), 1483cab, 11a5411 (design-system rule text), 71171d8, 6da7e36 (sample text on example.com).
