@@ -22,6 +22,7 @@ priority: "high"
 needs: ["Q-9"]
 covers: ["R-7", "R-1"]
 where: "docs/site/records/risks.md"
+run_by: "person"
 done_when: "enforce_admins is true on master; plain http redirects to https; the secret-scanning alerts API no longer answers disabled; the Actions token defaults to read; K-1 names this item"
 verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true", "gh api 'repos/ningsuhen/ningsuhen.github.io/secret-scanning/alerts?state=open' --jq length"]
 ```
@@ -53,6 +54,7 @@ priority: "medium"
 needs: ["Q-6"]
 covers: ["R-1"]
 where: "docs/site/records/questions.md"
+run_by: "person"
 done_when: "a merge commit made on GitHub after Q-6 is answered carries the noreply address"
 verify: ["git fetch -q origin master && git log -1 --merges --format=%ae origin/master | rg -q \"@users.noreply.github.com$\""]
 ```
