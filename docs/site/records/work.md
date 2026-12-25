@@ -86,13 +86,3 @@ where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm-lock.yaml holds no css-what below 8.1.0 and the integration PR is green; css-select 5 (under svgo) asks for css-what 6, so check the minified SVG output if you override it"
 verify: ["test -f pnpm-lock.yaml && ! rg -q \"css-what@[1-7]\\.\" pnpm-lock.yaml"]
 ```
-
-## W-84 Site CLAUDE.md: list the pr-text workflow and describe the preview server as it really runs
-
-```yaml
-size: "S"
-priority: "low"
-where: "CLAUDE.md"
-done_when: "CLAUDE.md names the pr-text workflow in its CI bullet, and its dev server lines say a local service supervisor (name no private tool) runs scripts/dev-server.sh on port 8050, replacing the old LaunchAgent wording, once that port answers"
-verify: ["rg -q \"pr-text\" CLAUDE.md"]
-```
