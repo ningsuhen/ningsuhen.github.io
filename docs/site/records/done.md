@@ -862,6 +862,17 @@ verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|.module_name|select(IN
 
 `glob@^10` forced to 14 (only `stylus` uses it). Advisories published 2026-12-22 added `domutils` (forced to 4.1 past `css-select`) and `postcss-selector-parser` (floor 7.1.8). Audit: only `css-what` is left. Leftover worktrees checked 2026-12-22, nothing to land: Kai's 15 staged files are on master or replaced by newer text (W-56, W-68); Uma's record edits are W-72 (done); sdlc-v3 is the template v3 upgrade (W-58); Faye's 7 files are draft test scaffolds. Nothing was deleted.
 
+## W-83 Re-check the three css-what advisories against D-12 (no dependency change)
+
+```yaml
+size: "S"
+priority: "low"
+covers: ["R-7"]
+where: "docs/site/records/decisions.md"
+done_when: "D-12 records a dated re-check of the three css-what alerts; no dependency changes and the advisories stay until D-12 reopens"
+verify: ["rg -q \"Re-checked 2026-12-24 for the three css-what\" docs/site/records/decisions.md"]
+```
+
 ## W-84 Site CLAUDE.md: list the pr-text workflow and describe the preview server as it really runs
 
 ```yaml
