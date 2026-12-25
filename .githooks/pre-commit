@@ -15,7 +15,8 @@ if [ -n "$blocked" ]; then
 	exit 1
 fi
 
-run_gitleaks git --staged $(repo_config | tr '\n' ' ') || {
+# gitleaks' git mode names the file and line; scan_patch reads the files that mode skips.
+run_gitleaks git --staged $(repo_config | tr '\n' ' ') && scan_patch diff --cached || {
 	echo "pre-commit: possible secret in staged changes. Remove it; rotate it if it was real." >&2
 	exit 1
 }

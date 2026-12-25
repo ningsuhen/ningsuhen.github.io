@@ -29,7 +29,9 @@ printf '%s\n' "$input" | while read -r local_ref local_sha remote_ref remote_sha
 		range="$remote_sha..$local_sha"
 	fi
 	# --diff-merges: include merge-commit patches (git omits them by default).
-	run_gitleaks git $(repo_config | tr '\n' ' ') --log-opts="--diff-merges=first-parent $range" || {
+	# --text and scan_patch: also read the files git calls binary.
+	run_gitleaks git $(repo_config | tr '\n' ' ') --log-opts="--text --diff-merges=first-parent $range" &&
+		scan_patch log --format= --diff-merges=first-parent $range || {
 		echo "pre-push: possible secret in commits being pushed to $remote_ref." >&2
 		echo "Remove it from history (amend/rebase); rotate it if it was real; push again." >&2
 		exit 1

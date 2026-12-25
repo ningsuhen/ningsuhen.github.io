@@ -199,6 +199,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gitleaks-bin"
           tar -xzf "$tarball" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
           echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: The scan reads files git calls binary
+        run: sh scripts/test-secret-scan.sh
       - name: Scan for secrets
         env:
           GITLEAKS_CONFIG: .gitleaks.toml
@@ -209,7 +211,10 @@ jobs:
           # A pull request always adds commits: an empty range means a wrong range, and nothing would be read.
           [ "${GITHUB_EVENT_NAME:-}" != pull_request ] || [ "$(git rev-list --count "$RANGE")" -gt 0 ] || { echo "::error::secret scan range is empty"; exit 1; }
           log=$(mktemp)
-          gitleaks git --redact --no-color --no-banner -l info --log-opts="--diff-merges=first-parent $RANGE" . 2>&1 | tee "$log"
+          gitleaks git --redact --no-color --no-banner -l info --log-opts="--text --diff-merges=first-parent $RANGE" . 2>&1 | tee "$log"
+          # The files git calls binary, UTF-16 included: the same scan the hooks run.
+          . .githooks/_common.sh
+          scan_patch log --format= --diff-merges=first-parent "$RANGE" || { echo "::error::possible secret in a file git calls binary"; exit 1; }
           # Commits that add lines, merges included: gitleaks skips some delete-only ones.
           want=$(git log --diff-merges=first-parent --numstat --format='@%H' "$RANGE" | awk '/^@/{c=$0;next} $1~/^[0-9]+$/ && $1>0 {s[c]=1} END{n=0; for(k in s)n++; print n}')
           got=$(grep -oE '[0-9]+ commits scanned' "$log" | tail -1 | cut -d' ' -f1 || true)

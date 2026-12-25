@@ -75,3 +75,15 @@ where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
+
+## W-86 Secret scan: read the files git calls binary
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-1"]
+where: ".githooks/_common.sh, .githooks/pre-commit, .githooks/pre-push, .github/workflows/presubmit.yml, scripts/test-secret-scan.sh, package.json"
+done_when: "A made-up key in a file git calls binary (a NUL byte, UTF-16, or marked -diff) is refused by pre-commit, pre-push and the CI scan; a clean binary file and the removal of a key are not refused; the test fails against the old hooks"
+verify: ["sh scripts/test-secret-scan.sh"]
+verify_on: "linux"
+```
