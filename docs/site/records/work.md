@@ -68,6 +68,7 @@ Severity: major (every web merge writes a personal address into public history, 
 ```yaml
 size: "S"
 priority: "high"
+needs: ["W-81"]
 blocked: "CI run on the integration PR, held until the owner's email box is on (W-81)"
 covers: ["R-1"]
 where: ".github/workflows/presubmit.yml"
