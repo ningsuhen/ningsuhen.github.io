@@ -81,6 +81,7 @@ verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg
 ```yaml
 size: "S"
 priority: "low"
+blocked: "D-12: waits for a patched css-what inside the consumers' existing ranges, or an accepted direct-dependency bump"
 covers: ["R-7"]
 where: "package.json, pnpm-lock.yaml"
 done_when: "pnpm-lock.yaml holds no css-what below 8.1.0 and the integration PR is green; css-select 5 (under svgo) asks for css-what 6, so check the minified SVG output if you override it"
