@@ -75,13 +75,3 @@ where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
-
-## W-85 Weekly link check: cite the archived copy of the Reuters data-centre lease article (issue #282)
-
-```yaml
-size: "S"
-priority: "medium"
-where: "src/standalone/research/ai-economy/body.html"
-done_when: "The Reuters link in the AI economy evidence ledger points at web.archive.org/web/20250328102540 of the same article, the page's updated date is current, the link checker is unchanged, and pnpm check:leaks passes"
-verify: ["rg -q 'web.archive.org/web/20250328102540/https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html && ! rg -q 'href=\"https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html"]
-```
