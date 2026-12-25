@@ -206,6 +206,8 @@ jobs:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
         run: |
           set -euo pipefail
+          # A pull request always adds commits: an empty range means a wrong range, and nothing would be read.
+          [ "${GITHUB_EVENT_NAME:-}" != pull_request ] || [ "$(git rev-list --count "$RANGE")" -gt 0 ] || { echo "::error::secret scan range is empty"; exit 1; }
           log=$(mktemp)
           gitleaks git --redact --no-color --no-banner -l info --log-opts="--diff-merges=first-parent $RANGE" . 2>&1 | tee "$log"
           # Commits that add lines, merges included: gitleaks skips some delete-only ones.

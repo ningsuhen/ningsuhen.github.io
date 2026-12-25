@@ -14,7 +14,7 @@ verify: ["test -f docs/site/pages/architecture.mdx && test -f docs/site/pages/ui
 
 Blocked on Q-1 (the owner's vision): both pages stay not-applicable until the vision exists. It sat under done without ever being built; moved back on 2026-12-21.
 
-## W-59 Repo settings: protection for admins, Enforce HTTPS, secret scanning
+## W-59 Repo settings: Enforce HTTPS, secret scanning, read-only Actions token
 
 ```yaml
 size: "S"
@@ -22,11 +22,14 @@ priority: "high"
 needs: ["Q-9"]
 covers: ["R-7", "R-1"]
 where: "docs/site/records/risks.md"
-done_when: "enforce_admins is true on master; plain http redirects to https; the secret-scanning alerts API no longer answers disabled; the Actions token defaults to read; K-1 names this item"
-verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/branches/master/protection --jq .enforce_admins.enabled)\" = true", "gh api 'repos/ningsuhen/ningsuhen.github.io/secret-scanning/alerts?state=open' --jq length"]
+run_by: "person"
+done_when: "plain http redirects to https; secret scanning and push protection are on; the Actions token defaults to read and Actions may not approve pull requests; the owner's bypass on master is unchanged; K-1 names this item"
+verify: ["test \"$(gh api repos/ningsuhen/ningsuhen.github.io/pages --jq .https_enforced)\" = true", "gh api 'repos/ningsuhen/ningsuhen.github.io/secret-scanning/alerts?state=open' --jq length"]
 ```
 
-Severity: major. (1) Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 the setting is still off (`enforce_admins: false`; required checks `check` and `gitleaks`). K-1 stays open until it is on: a red PR can still be merged with the admin override, as #288 and #289 were. (2) GitHub secret scanning is disabled on this public repository (the alerts API answers "Secret scanning is disabled"), so the only secret guards are the local hooks and the CI gitleaks job. (3) The site answers plain HTTP with 200 and no redirect: the Pages setting `https_enforced` is false. (4) Hardening, unused today because every workflow sets its own permissions: the Actions token defaults to write and Actions may approve pull requests. All four are repository settings: an agent changes them only with the owner's click (Q-2 is answered; Q-9 asks for the other two; Q-2 notes the last attempt was refused). After admin enforcement is on, save one post from the in-place editor to check it still lands.
+2026-12-24: the owner decided the admin bypass always stays (portfolio decision D-83), so item (1) below and Q-2 are dropped. Do not turn on admin enforcement.
+
+Severity: major. (1) Dropped, see above: Q-2 is answered "Yes, enforce for admins", but on 2026-12-14 the setting is still off (`enforce_admins: false`; required checks `check` and `gitleaks`). A red PR can still be merged with the admin override, as #288 and #289 were. (2) GitHub secret scanning is disabled on this public repository (the alerts API answers "Secret scanning is disabled"), so the only secret guards are the local hooks and the CI gitleaks job. (3) The site answers plain HTTP with 200 and no redirect: the Pages setting `https_enforced` is false. (4) Hardening, unused today because every workflow sets its own permissions: the Actions token defaults to write and Actions may approve pull requests. All four are repository settings: an agent changes them only with the owner's click (Q-2 is answered; Q-9 asks for the other two; Q-2 notes the last attempt was refused).
 
 ## W-61 Public PR text: redact five merged PR descriptions
 
@@ -53,6 +56,7 @@ priority: "medium"
 needs: ["Q-6"]
 covers: ["R-1"]
 where: "docs/site/records/questions.md"
+run_by: "person"
 done_when: "a merge commit made on GitHub after Q-6 is answered carries the noreply address"
 verify: ["git fetch -q origin master && git log -1 --merges --format=%ae origin/master | rg -q \"@users.noreply.github.com$\""]
 ```
@@ -64,8 +68,20 @@ Severity: major (every web merge writes a personal address into public history, 
 ```yaml
 size: "S"
 priority: "high"
+needs: ["W-81"]
+blocked: "CI run on the integration PR, held until the owner's email box is on (W-81)"
 covers: ["R-1"]
 where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
+```
+
+## W-85 Weekly link check: cite the archived copy of the Reuters data-centre lease article (issue #282)
+
+```yaml
+size: "S"
+priority: "medium"
+where: "src/standalone/research/ai-economy/body.html"
+done_when: "The Reuters link in the AI economy evidence ledger points at web.archive.org/web/20250328102540 of the same article, the page's updated date is current, the link checker is unchanged, and pnpm check:leaks passes"
+verify: ["rg -q 'web.archive.org/web/20250328102540/https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html && ! rg -q 'href=\"https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html"]
 ```

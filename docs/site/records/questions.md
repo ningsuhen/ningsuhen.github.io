@@ -21,6 +21,8 @@ options: ["Yes, enforce for admins", "No, keep the admin override"]
 answer: "Yes, enforce for admins"
 ```
 
+Superseded 2026-12-24 by the owner's portfolio decision D-83: the admin bypass always stays. Admin enforcement is not to be turned on; agents never merge past a failed or unfinished check.
+
 Today an admin can merge a PR whose checks are red.
 
 Brainstorm (2026-12-02): codex O1 enforce · claude O3 enforce, with an owner-only break-glass that is switched back in the same sitting · agy failed(trust). Both legs that ran say enforce. Agents could not apply it: the permission classifier refused the settings change, so it needs your click.
@@ -34,6 +36,8 @@ options: ["Leave as is", "Rewrite history to remove them"]
 category: "release"
 answer: "Rewrite history to remove them"
 ```
+
+Dropped 2026-12-24 by the owner's answer to Q-12: history stays as it is; no rewrite.
 
 Evidence (W-46, classification only; no history changed; owner answer left blank). Rules: FIXTURE = fake or example value in a test, rule or doc, or a code word the regex misread; REAL = a real private value in history; ADDRESS = a real host name in a doc, owner decides; NO-HIT = the sweep did not reproduce a match in the added lines.
 
@@ -97,4 +101,14 @@ recommendation: "30 days and 365 days: the usual round figures for this kind of 
 options: ["1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Recommended", "1 month = 2,629,746 s, 1 year = 31,556,952 s (calendar averages)", "Leave the post as it is and close W-67"]
 category: "release"
 answer: "1 month = 2,592,000 s (30 days), 1 year = 31,536,000 s (365 days). Recommended"
+```
+
+## Q-12 Q-3 check: you chose to rewrite public history. A page click cannot start that, so confirm or drop it. It would remove a real home path (3 commits), a host name pattern (2) and your personal address as author (about 450 commits). It means a force-push of master with branch protection off for the push, and most commit IDs change. GitHub keeps the old commits behind merged PRs until its Support purges them, and clones or forks keep them for good. Which?
+
+```yaml
+state: "answered"
+options: ["Drop it: leave history as it is (Recommended)", "Go ahead: I will type yes in the site lead's pane"]
+recommended: "Drop it: leave history as it is (Recommended)"
+category: "release"
+answer: "Drop it: leave history as it is (Recommended)"
 ```
