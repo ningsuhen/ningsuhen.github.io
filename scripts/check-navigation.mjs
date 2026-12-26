@@ -110,9 +110,20 @@ const diff = (a, b, ignore = []) =>
 // bar, changing the main content height). Wait until the navbar's opacity/position, the scroll, and the
 // listen player's settled state and height are all stable across two consecutive frames. A real
 // mismatch stays stable on the wrong value and is still caught.
+// Before that, wait for Swup's visit and every finite animation or transition to end: the entrance
+// animations slide content up, so on a slow machine a box read mid-slide is off by the distance left.
 async function settle(page) {
 	await page.waitForFunction(
 		() => {
+			const moving =
+				document.documentElement.classList.contains("is-changing") ||
+				document
+					.getAnimations()
+					.some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+			if (moving) {
+				window.__navSettle = undefined;
+				return false;
+			}
 			const wrap = document.querySelector("#navbar-wrapper");
 			const bar = document.querySelector("div[data-site-navbar]");
 			const el = bar ?? wrap;
