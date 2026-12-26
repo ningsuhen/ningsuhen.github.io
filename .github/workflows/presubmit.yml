@@ -1,13 +1,16 @@
 name: Presubmit
 
-# One workflow for every pull request, in stages (the StackBase presubmit shape: verify, test, security):
+# One workflow for every pull request and every push to master, in stages (the StackBase presubmit shape: verify, test, security):
 #   verify    install, unit tests, build, then the static checks on that build
 #   test      the real-browser checks, in two balanced shards; each shard builds the site itself (about 15s),
 #             so it starts with verify instead of waiting for it
-#   gitleaks  the secret scan (pull requests and pushes to master)
+#   gitleaks  the secret scan
 #   check     the aggregate of verify and test
 # `check` and `gitleaks` are the required statuses for branch protection (and scripts/merge-pr.sh reads
-# them by name): keep both job names. On a push to master only gitleaks runs.
+# them by name): keep both job names. On a push to master, verify, test and gitleaks run, and deploy.yml
+# publishes only when that whole run is green (D-100). full-run.yml calls this workflow for pushes to
+# integration, so those job names carry a prefix and never stand in for a pull request's required ones.
+# The visual comparison is for pull requests only: after a merge there is nothing left to compare against.
 #
 # Every check is its own step, so a failure is named in the run; a step runs even when an earlier check
 # failed (`!cancelled()`), so one run reports every failure. Browser checks retry only on browser-launch
@@ -17,6 +20,7 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_call:
 
 permissions:
   contents: read
@@ -29,7 +33,6 @@ concurrency:
 
 jobs:
   verify:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -96,7 +99,6 @@ jobs:
   # The browser checks, balanced by their usual run time (navigation alone is about 8 minutes; standalone and
   # report-history about 5.5 each). A shard runs only the steps whose name is in its `checks` list.
   test:
-    if: github.event_name == 'pull_request'
     name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -156,7 +158,7 @@ jobs:
       # Visual regression: every page at 375/768/1440, light and dark, pixelmatched against the last master
       # baseline (the visual-baseline branch, rendered on the same runner image). Passes with no baseline yet.
       - name: Fetch the visual baseline
-        if: ${{ !cancelled() && contains(matrix.checks, ' visual ') }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
         run: |
           if git ls-remote --exit-code --heads origin visual-baseline >/dev/null 2>&1; then
             git clone --depth 1 --branch visual-baseline --single-branch https://github.com/${{ github.repository }}.git visual-baseline-ref
@@ -164,7 +166,7 @@ jobs:
             echo "no visual-baseline branch yet (first run)"
           fi
       - name: check:visual
-        if: ${{ !cancelled() && contains(matrix.checks, ' visual ') }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
         run: bash scripts/ci-check.sh visual "pnpm check:visual --compare visual-baseline-ref/visual-baseline"
       - name: Upload failure logs
         if: ${{ failure() }}
