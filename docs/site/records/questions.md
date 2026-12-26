@@ -116,9 +116,11 @@ answer: "Drop it: leave history as it is (Recommended)"
 ## Q-14 Three things you said yes to are still not done: email privacy (Q-6), deleting the old versions of five PR descriptions (Q-7) and the repository settings (Q-9, W-59). They need your own hand or your typed word: account access, and a deletion that cannot be undone. Finished fixes wait to be merged until the email box is on. How do you want them done?
 
 ```yaml
+state: "answered"
 options: ["I will type yes in the site lead's pane and the lead does them in my signed-in Chrome (Recommended)", "I will do them myself on GitHub", "Leave them for now"]
 recommended: "I will type yes in the site lead's pane and the lead does them in my signed-in Chrome (Recommended)"
 category: "credentials"
+answer: "I will type yes in the site lead's pane and the lead does them in my signed-in Chrome (Recommended)"
 ```
 
 Filed at runtime by claude/integration-e9cd-pane-15030 on 2026-12-25; not in the record yet.
