@@ -904,3 +904,12 @@ done_when: "A made-up key in a file git calls binary (a NUL byte, UTF-16, or mar
 verify: ["sh scripts/test-secret-scan.sh"]
 verify_on: "linux"
 ```
+
+## W-87 Publish the site only after master's full check run is green, and run the full checks on integration pushes
+
+```yaml
+size: "S"
+priority: "medium"
+done_when: "A push to master runs the full presubmit and the deploy follows only a green run; an integration push runs the same jobs without adding required status names; the three workflows pass actionlint; a security review passes before it lands."
+verify: ["actionlint .github/workflows/deploy.yml .github/workflows/presubmit.yml .github/workflows/full-run.yml && rg -q \"workflow_run.conclusion == 'success'\" .github/workflows/deploy.yml && rg -q \"workflow_run.event == 'push'\" .github/workflows/deploy.yml"]
+```
