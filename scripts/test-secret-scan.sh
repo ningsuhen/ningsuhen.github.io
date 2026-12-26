@@ -17,7 +17,7 @@ fails=0
 
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-g() { git -C "$repo" -c user.name=t -c user.email=t@example.invalid -c core.hooksPath=/dev/null "$@"; }
+g() { git -C "$repo" -c user.name=t -c user.email=t@t.t -c core.hooksPath=/dev/null "$@"; }
 
 # fixture <name>: a new repo with one empty commit.
 fixture() {
