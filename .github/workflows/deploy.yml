@@ -28,6 +28,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # Rerunning an old Presubmit run completes it again: without this it would publish that older commit
+      # over a newer site.
+      - name: publish master's tip only
+        if: github.event_name == 'workflow_run'
+        run: |
+          tip=$(git ls-remote origin refs/heads/master | cut -f1)
+          [ "$tip" = "$(git rev-parse HEAD)" ] || { echo "::error::master has moved past this commit; the newer one publishes itself"; exit 1; }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
