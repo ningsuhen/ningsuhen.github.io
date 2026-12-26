@@ -75,3 +75,12 @@ where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
+
+## W-87 Publish the site only after master's full check run is green, and run the full checks on integration pushes
+
+```yaml
+size: "S"
+priority: "medium"
+blocked: "security review of the deploy condition before it lands"
+done_when: "A push to master runs the full presubmit and the deploy follows only a green run; an integration push runs the same jobs without adding required status names; the three workflows pass actionlint; a security review passes before it lands."
+```
