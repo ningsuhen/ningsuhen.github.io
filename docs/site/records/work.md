@@ -81,7 +81,15 @@ verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg
 ```yaml
 size: "S"
 priority: "medium"
-blocked: "security review of the deploy condition before it lands"
 done_when: "A push to master runs the full presubmit and the deploy follows only a green run; an integration push runs the same jobs without adding required status names; the three workflows pass actionlint; a security review passes before it lands."
 verify: ["actionlint .github/workflows/deploy.yml .github/workflows/presubmit.yml .github/workflows/full-run.yml && rg -q \"workflow_run.conclusion == 'success'\" .github/workflows/deploy.yml && rg -q \"workflow_run.event == 'push'\" .github/workflows/deploy.yml"]
+```
+
+## W-88 Navigation check fails now and then: the /about/ heading sits 10px lower after in-site navigation than on a fresh load
+
+```yaml
+size: "S"
+priority: "medium"
+done_when: "The 10px difference on /about/ is explained and fixed in the page or in the check, and the navigation check passes five runs in a row."
+verify: ["pnpm build && for i in 1 2 3 4 5; do pnpm check:navigation || exit 1; done"]
 ```
