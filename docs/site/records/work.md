@@ -75,12 +75,3 @@ where: ".github/workflows/presubmit.yml"
 done_when: "the gitleaks job reads every commit in its range, including those brought in by merges, fails when it reads fewer than the range holds, and is green on the integration PR"
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
-
-## W-88 Navigation check fails now and then: the /about/ heading sits 10px lower after in-site navigation than on a fresh load
-
-```yaml
-size: "S"
-priority: "medium"
-done_when: "The 10px difference on /about/ is explained and fixed in the page or in the check, and the navigation check passes five runs in a row."
-verify: ["node --check scripts/check-navigation.mjs && rg -q getAnimations scripts/check-navigation.mjs"]
-```
