@@ -48,6 +48,24 @@ scan error (see ERR above) - failing closed." ;;
 	return "$rc"
 }
 
+# added_text: reduce a patch on stdin to the text it adds, NUL bytes removed. gitleaks has no UTF-16
+# decoder; without the NULs an ASCII key saved as UTF-16 reads as plain text.
+added_text() {
+	LC_ALL=C tr -d '\000' | LC_ALL=C sed -n 's/^+//p'
+}
+
+# scan_patch <diff|log> [args...]: scan what that patch adds, with every file shown as text. gitleaks' own
+# git mode never sees files git calls binary (a NUL byte, UTF-16, or marked -diff). Fails closed.
+# A subshell, so the traps that remove the temp file stay local.
+scan_patch() (
+	sub=$1; shift
+	patch=$(mktemp) || exit 1
+	trap 'rm -f "$patch"' EXIT
+	trap 'exit 1' HUP INT TERM
+	git "$sub" --text --no-ext-diff --no-textconv --no-color -U0 "$@" >"$patch" || exit 1
+	added_text <"$patch" | run_gitleaks stdin $(repo_config | tr '\n' ' ')
+)
+
 # run_local_hook <hook-name> [args...]: run a pre-existing hook that install-hooks.sh preserved as <name>.local.
 run_local_hook() {
 	name=$1; shift

@@ -76,12 +76,12 @@ done_when: "the gitleaks job reads every commit in its range, including those br
 verify: ["rg -q \"secret scan unproven\" .github/workflows/presubmit.yml && ! rg -q \"uses: gitleaks/gitleaks-action\" .github/workflows/presubmit.yml"]
 ```
 
-## W-85 Weekly link check: cite the archived copy of the Reuters data-centre lease article (issue #282)
+## W-87 Publish the site only after master's full check run is green, and run the full checks on integration pushes
 
 ```yaml
 size: "S"
 priority: "medium"
-where: "src/standalone/research/ai-economy/body.html"
-done_when: "The Reuters link in the AI economy evidence ledger points at web.archive.org/web/20250328102540 of the same article, the page's updated date is current, the link checker is unchanged, and pnpm check:leaks passes"
-verify: ["rg -q 'web.archive.org/web/20250328102540/https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html && ! rg -q 'href=\"https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html"]
+blocked: "security review of the deploy condition before it lands"
+done_when: "A push to master runs the full presubmit and the deploy follows only a green run; an integration push runs the same jobs without adding required status names; the three workflows pass actionlint; a security review passes before it lands."
+verify: ["actionlint .github/workflows/deploy.yml .github/workflows/presubmit.yml .github/workflows/full-run.yml && rg -q \"workflow_run.conclusion == 'success'\" .github/workflows/deploy.yml && rg -q \"workflow_run.event == 'push'\" .github/workflows/deploy.yml"]
 ```

@@ -882,3 +882,25 @@ where: "CLAUDE.md"
 done_when: "CLAUDE.md names the pr-text workflow in its CI bullet, and its dev server lines say a local service supervisor (name no private tool) runs scripts/dev-server.sh on port 8050, replacing the old LaunchAgent wording, once that port answers"
 verify: ["rg -q \"pr-text\" CLAUDE.md"]
 ```
+
+## W-85 Weekly link check: cite the archived copy of the Reuters data-centre lease article (issue #282)
+
+```yaml
+size: "S"
+priority: "medium"
+where: "src/standalone/research/ai-economy/body.html"
+done_when: "The Reuters link in the AI economy evidence ledger points at web.archive.org/web/20250328102540 of the same article, the page's updated date is current, the link checker is unchanged, and pnpm check:leaks passes"
+verify: ["rg -q 'web.archive.org/web/20250328102540/https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html && ! rg -q 'href=\"https://www.reuters.com/technology/microsoft-pulls-back' src/standalone/research/ai-economy/body.html"]
+```
+
+## W-86 Secret scan: read the files git calls binary
+
+```yaml
+size: "S"
+priority: "high"
+covers: ["R-1"]
+where: ".githooks/_common.sh, .githooks/pre-commit, .githooks/pre-push, .github/workflows/presubmit.yml, scripts/test-secret-scan.sh, package.json"
+done_when: "A made-up key in a file git calls binary (a NUL byte, UTF-16, or marked -diff) is refused by pre-commit, pre-push and the CI scan; a clean binary file and the removal of a key are not refused; the test fails against the old hooks"
+verify: ["sh scripts/test-secret-scan.sh"]
+verify_on: "linux"
+```

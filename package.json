@@ -61,6 +61,7 @@
     "install-sync-agent": "sh scripts/install-sync-agent.sh",
     "merge-pr": "sh scripts/merge-pr.sh",
     "test:hooks": "sh scripts/test-pre-push.sh",
+    "test:secret-scan": "sh scripts/test-secret-scan.sh",
     "test:merge-guard": "sh scripts/test-merge-guard.sh && sh scripts/test-merge-pr.sh",
     "test:merge-pr": "sh scripts/test-merge-pr.sh",
     "test:sync": "sh scripts/test-sync-dev-next.sh",

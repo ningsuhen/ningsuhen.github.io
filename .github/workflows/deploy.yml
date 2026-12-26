@@ -1,7 +1,11 @@
 name: Deploy to GitHub Pages
 
+# A release starts only from a master commit whose full Presubmit run is green (D-100), so this follows that
+# run. Starting it by hand is the owner's hotfix path and does not wait.
 on:
-  push:
+  workflow_run:
+    workflows: [Presubmit]
+    types: [completed]
     branches: [master]
   workflow_dispatch:
 
@@ -10,15 +14,27 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build:
+    # `event == 'push'` matters: a pull request from a fork's branch named master also completes a
+    # Presubmit "on master", and must never be deployed.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # Rerunning an old Presubmit run completes it again: without this it would publish that older commit
+      # over a newer site.
+      - name: publish master's tip only
+        if: github.event_name == 'workflow_run'
+        run: |
+          tip=$(git ls-remote origin refs/heads/master | cut -f1)
+          [ "$tip" = "$(git rev-parse HEAD)" ] || { echo "::error::master has moved past this commit; the newer one publishes itself"; exit 1; }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -34,6 +50,10 @@ jobs:
 
   deploy:
     needs: build
+    # On the job, so a skipped run (red or pull request) never cancels or replaces a waiting deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
