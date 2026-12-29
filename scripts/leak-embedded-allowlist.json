@@ -1,0 +1,5 @@
+{
+	"_comment": "Time-boxed, hash-pinned exceptions for embedded-payload leaks. Each entry pins the sha256 of the DECODED payload (not the whole file) and names the file where it was found. A page ships at both public/… and its dist/… build copy, which differ only in the injected navbar/license but carry the identical payload, so one payload hash covers both. The entry stops applying when the payload changes (a re-export) or after `expires`. This is a tripwire, not a blanket skip: it suppresses only that payload's `embedded` findings.",
+	"removeWhen": "Empty: the EcoSimulation v50 payload in /research/ai-economy/ and /playground/ecosimulation/ was cleaned in place with scripts/sanitize-embedded.mjs (same-length generic replacement of the build and home paths in the wasm). A new entry is a last resort, time-boxed and hash-pinned; clean the export first.",
+	"entries": []
+}

@@ -1,0 +1,20 @@
+name: Full run
+
+# The full suite on the newest integration commit (D-100): the same jobs as Presubmit, one run at a time.
+# A started run is never cancelled; a waiting one is replaced by the newest commit.
+
+on:
+  push:
+    branches: [integration]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: full-run
+  cancel-in-progress: false
+
+jobs:
+  suite:
+    uses: ./.github/workflows/presubmit.yml

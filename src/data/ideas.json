@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "title": "Editing an Astro blog on GitHub Pages, in place",
+      "summary": "Fix your own post on the page where you read it, and let a pull request carry the change back to the Markdown. I'm building a rough version for this site. It isn't finished, and I haven't measured anything.",
+      "href": "/ideas/edit-blog-in-place/",
+      "post": "/posts/edit-blog-in-place/",
+      "started": "2026-10-25",
+      "updated": "2026-10-25",
+      "status": "Live",
+      "tags": [
+        "Idea"
+      ]
+    },
+    {
+      "title": "Wikipedia, but in the age of AI",
+      "summary": "What an encyclopedia could look like when AI writes and reads a lot of the text. This is an idea. Nothing is built, and nothing is measured.",
+      "href": "/ideas/wikipedia-ai-age/",
+      "post": "/posts/wikipedia-ai-age/",
+      "started": "2026-10-24",
+      "updated": "2026-10-25",
+      "status": "Live",
+      "tags": [
+        "Idea"
+      ]
+    },
+    {
+      "title": "Decentralized email and office tools, instead of Google Workspace",
+      "summary": "Keep the documents, mail and calendar on your own machines. Let the cloud store only ciphertext. Keep collaboration working anyway.",
+      "href": "/ideas/decentralized-office/",
+      "post": "/posts/decentralized-office/",
+      "started": "2026-10-24",
+      "updated": "2026-10-25",
+      "status": "Live",
+      "tags": [
+        "Idea"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+---
+id: overview
+title: Overview
+icon: layout-dashboard
+summary: What this is, where it stands, and where to start.
+---
+
+## Verdict
+
+**A live personal site that passes its checks, with four version 1 items open and no written vision yet.** The site is built and deployed on every merge to `master`. An audit on 2026-12-14 crawled the live site (145 pages, no broken internal link or asset), ran every check on a fresh build, and found one break: 24 dead source links on the AI economy report, since fixed and live (W-54). The owner owes six answers: the vision ([Q-1](#Q-1)), the history scan ([Q-3](#Q-3)), the email setting ([Q-6](#Q-6)), the PR descriptions ([Q-7](#Q-7)), the repository settings ([Q-9](#Q-9)) and two numbers in an old post ([Q-10](#Q-10)).
+
+### The verdict in five lines
+
+1. The site is live: posts, research reports, playground demos and ideas ([Plan](#plan)).
+2. Version 1 has four items left, W-59, W-61, W-67 and W-81, all waiting on owner answers. W-26 (design pages) is left out and waits on Q-1 ([Plan](#plan)).
+3. The vision is the owner's to write, so it waits on [Q-1](#Q-1).
+4. Agents write the code; the owner approves posts in their own voice.
+5. Every change passes CI, including a leak scan, before it merges. An admin can still merge a red PR until W-59 lands (K-1).
+
+### Status and caveats
+
+<Good title="Built">
+The site, its CI checks (build, browser checks, leak scan, secret scan) and deployment to GitHub Pages.
+</Good>
+
+<Warn title="Not written yet">
+The vision, readers and success measures. Requirements, architecture and the other design pages are marked not applicable until the vision exists.
+</Warn>
+
+<Warn title="Known gaps">
+Merges made on GitHub write the owner's personal address into public history (Q-6). Five merged PR descriptions carry a local path or machine-name fragments (W-61, Q-7). The site also answers plain HTTP, an admin can still merge a red PR, and GitHub secret scanning is off (W-59, Q-9). Dependency update PRs are off; GitHub vulnerability alerts stay on. About 40 owner notes across 13 posts wait for the owner.
+</Warn>
+
+### How to read this
+
+- Short on time: read this page.
+- Picking up work: read [Plan](#plan) and [Status](#status).
+
+## What changes
+
+<NA reason="First version: nothing has changed yet." />
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Report | A static analysis or benchmark under /research/. |
+| Playground | A live demo under /playground/, played with in the browser. |
+| Idea | A short write-up of something that may be built or tested later. |
+| Fragment | A standalone page's source (meta, body, optional CSS and JS) that the site shell wraps. |
+
+## Portfolio role
+
+**Standalone** (D-55). The personal site is not a core, core service, foundation or product, and it builds on no core. It is a static Astro site (posts, research reports, playground demos and ideas), built by `pnpm build` and served by GitHub Pages. Its portfolio-adjacent role is hosting the owner's published research.
+
+## Interfaces
+
+The site is static output: it exposes no RPC, socket or CLI interface to other processes. The boundaries it does have:
+
+| Name | Consumers | Schema (ProtoRegistry) | Stability | CI check |
+|---|---|---|---|---|
+| `edit-source` meta tag | the owner's in-browser editor | none yet (defined in `src/plugins/remark-source-map.mjs`) | internal | `check:source-map` |
+| Pages CMS config | Pages CMS | none yet (`.pages.yml`) | stable | none |
+| giscus comments | readers | none yet | stable | none |
+| Kokoro TTS models | the Listen player | none yet (pinned Hugging Face repo) | alpha | `check:kokoro` |
+
+Vision, Architecture and Design stay not-applicable until the owner's vision lands (Q-1); the classification and interfaces above do not depend on it.

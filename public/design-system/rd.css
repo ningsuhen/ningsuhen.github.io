@@ -1,0 +1,1598 @@
+/*
+ * Research design system: matches the ningsuhen.github.io theme (Fuwari-derived tokens).
+ * Light by default; dark via <html data-theme="dark"> or <html class="dark">.
+ * Density: compact by default (technical papers, experiments, dashboards). Switch with
+ *   <html data-density="comfortable">  (essays, long-form reading, main-site feel)  or  data-density="dense"
+ * on <html>, or on any wrapper to change one block. Components read ONLY the density tokens for size and
+ * spacing (--rd-fs-*, --rd-lh, --rd-space-*, --rd-pad-*, --rd-gap-*, --rd-control-h, --rd-expnav-h, --rd-measure).
+ * The site navbar (injected at build time) sets data-theme from localStorage "theme".
+ * Source of truth: public/design-system/research.css. Inline it into self-contained reports.
+ * Prefix: rd-  (never restyle bare elements outside .rd-prose, so it can't clash with a report's own CSS).
+ */
+
+:root {
+	--hue: 250;
+	/* Layout: the navbar's width (73rem = 1168px, standalone-header.ts) and the main-site post column, measured: 872px = 54.5rem at a 1440px viewport. */
+	--rd-navbar-width: 73rem;
+	--rd-navbar-gap: 1rem; /* height of the empty breadcrumb band (pages with no trail): the main site's 16px rhythm under the navbar card */
+	--rd-crumb-h: 2.5rem; /* the breadcrumb band under the navbar card: opaque, holds the trail (standalone-header.ts) */
+	--rd-expnav-line: 1px; /* the section bar's bottom rule: part of its height, so sticky offsets under the bar add it */
+	--rd-crumb-fs: 0.8125rem; /* breadcrumb text: 13px at every density, the same size as the main site's trail */
+	--rd-navbar-h: 4.5rem; /* the injected navbar card's height: 4.5em of its 16px font (standalone-header.ts); 14px below 768px */
+	--rd-content-width: 54.5rem;
+	--rd-radius: 1rem;
+	--rd-pad-surface: 2.25rem; /* the content card's inline padding: the main post card's (36px); 20px below 768px */
+	--rd-radius-md: 0.75rem;
+	--rd-radius-sm: 0.5rem;
+
+	/* Surface */
+	--rd-page-bg: oklch(0.92 0.012 var(--hue));
+	--rd-card-bg: #fff;
+	--rd-surface: #fff; /* the content card: main.rd-container / .rd-tabbed on the page ground, like the main post's card */
+	--rd-surface-inset: oklch(0.965 0.008 var(--hue)); /* inside the content card --rd-card-bg maps here, so nested cards still read as cards */
+	--rd-on-accent: var(--rd-surface); /* text on accent fills (primary buttons, active filters, own chat messages, tooltips): never --rd-card-bg, which the card remaps */
+	--rd-primary: oklch(0.7 0.14 var(--hue));
+	--rd-accent: oklch(0.55 0.12 var(--hue)); /* links, badges, rules */
+	--rd-accent-ink: oklch(0.5 0.12 var(--hue)); /* text on tab, button and page grounds (4.5:1+ on each) */
+	--rd-title-active: oklch(0.6 0.1 var(--hue));
+	--rd-btn-bg: oklch(0.95 0.025 var(--hue));
+	--rd-btn-bg-hover: oklch(0.9 0.05 var(--hue));
+	--rd-plain-hover: oklch(0.95 0.025 var(--hue));
+
+	/* Text */
+	--rd-text: rgba(0, 0, 0, 0.75);
+	--rd-text-strong: oklch(0.25 0.02 var(--hue));
+	--rd-text-muted: rgba(0, 0, 0, 0.6);
+	--rd-text-faint: rgba(0, 0, 0, 0.3);
+
+	/* Lines */
+	--rd-line: rgba(0, 0, 0, 0.1);
+	--rd-line-soft: rgba(0, 0, 0, 0.08);
+
+	/* Code */
+	--rd-code-bg: var(--rd-btn-bg);
+	--rd-code-fg: var(--rd-accent-ink);
+	--rd-codeblock-bg: oklch(0.17 0.015 var(--hue));
+	--rd-codeblock-fg: rgba(255, 255, 255, 0.85);
+
+	/* Semantic (status) */
+	--rd-good: oklch(0.45 0.12 160); /* 4.5:1+ on card, page and the reference-row tint */
+	--rd-warn: oklch(0.52 0.13 80);
+	--rd-bad: oklch(0.55 0.17 25);
+
+	/* Chart palette: sequential follows the hue; categorical is Okabe-Ito (colour-blind safe). */
+	--rd-seq-1: oklch(0.92 0.04 var(--hue));
+	--rd-seq-2: oklch(0.82 0.08 var(--hue));
+	--rd-seq-3: oklch(0.7 0.12 var(--hue));
+	--rd-seq-4: oklch(0.55 0.13 var(--hue));
+	--rd-seq-5: oklch(0.4 0.11 var(--hue));
+	--rd-cat-1: #e69f00;
+	--rd-cat-2: #0072b2;
+	--rd-cat-3: #cc79a7;
+	--rd-cat-4: #009e73;
+	--rd-cat-5: #56b4e9;
+	--rd-cat-6: #d55e00;
+
+	--rd-font: Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--rd-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---- Density tokens. Compact is the default (the first block; no attribute needed). ---- */
+:root,
+[data-density="compact"] {
+	/* Type: sizes and line height. Nothing below 11px. */
+	--rd-fs-base: 0.875rem; /* 14px */
+	--rd-fs-sm: 0.8125rem; /* 13px */
+	--rd-fs-xs: 0.75rem; /* 12px */
+	--rd-fs-table: 0.8rem; /* 12.8px */
+	--rd-fs-lede: 0.95rem;
+	--rd-fs-h1: 1.6rem;
+	--rd-fs-h2: 1.2rem;
+	--rd-fs-h3: 1rem;
+	--rd-fs-stat: 1.6rem;
+	--rd-lh: 1.5;
+	/* Spacing: a 4px-based scale (space-1 = 4px). Semantic tokens below pick from it. */
+	--rd-space-1: 0.25rem;
+	--rd-space-2: 0.5rem;
+	--rd-space-3: 0.75rem;
+	--rd-space-4: 1rem;
+	--rd-space-5: 1.25rem;
+	--rd-space-6: 1.5rem;
+	--rd-pad-card: var(--rd-space-4);
+	--rd-pad-callout: 0.625rem 0.875rem;
+	--rd-pad-cell-y: 0.375rem; /* 6px */
+	--rd-pad-cell-x: 0.625rem; /* 10px */
+	--rd-pad-chip: 0.125rem 0.5rem;
+	--rd-gap-section: 2rem;
+	--rd-gap-block: var(--rd-space-3);
+	--rd-gap-para: var(--rd-space-2);
+	/* Controls: tap targets stay >= 24px (WCAG 2.2 target size). */
+	--rd-control-h: 1.75rem; /* 28px */
+	--rd-expnav-h: 2.5rem; /* 40px */
+	/* Prose line length, inside the 54.5rem column. */
+	--rd-measure: 75ch;
+}
+
+[data-density="comfortable"] {
+	--rd-fs-base: 1rem;
+	--rd-fs-sm: 0.875rem;
+	--rd-fs-xs: 0.8125rem;
+	--rd-fs-table: 0.9rem;
+	--rd-fs-lede: 1.125rem;
+	--rd-fs-h1: 2.25rem;
+	--rd-fs-h2: 1.5rem;
+	--rd-fs-h3: 1.2rem;
+	--rd-fs-stat: 2rem;
+	--rd-lh: 1.7; /* the main site's reading line height */
+	--rd-space-1: 0.5rem;
+	--rd-space-2: 0.75rem;
+	--rd-space-3: 1rem;
+	--rd-space-4: 1.25rem;
+	--rd-space-5: 1.5rem;
+	--rd-space-6: 2rem;
+	--rd-pad-card: 1.5rem;
+	--rd-pad-callout: 1rem 1.25rem;
+	--rd-pad-cell-y: 0.625rem;
+	--rd-pad-cell-x: 0.75rem;
+	--rd-pad-chip: 0.25rem 0.75rem;
+	--rd-gap-section: 3rem;
+	--rd-gap-block: 1.25rem;
+	--rd-gap-para: 0.875rem;
+	--rd-control-h: 2.5rem; /* 40px */
+	--rd-expnav-h: 3rem; /* 48px */
+	--rd-measure: 70ch;
+}
+
+[data-density="dense"] {
+	--rd-fs-base: 0.8125rem; /* 13px */
+	--rd-fs-sm: 0.75rem; /* 12px */
+	--rd-fs-xs: 0.6875rem; /* 11px, the floor */
+	--rd-fs-table: 0.75rem; /* 12px */
+	--rd-fs-lede: 0.875rem;
+	--rd-fs-h1: 1.4rem;
+	--rd-fs-h2: 1.05rem;
+	--rd-fs-h3: 0.9rem;
+	--rd-fs-stat: 1.35rem;
+	--rd-lh: 1.4;
+	--rd-pad-card: 0.75rem;
+	--rd-pad-callout: 0.5rem 0.75rem;
+	--rd-pad-cell-y: 0.25rem;
+	--rd-pad-cell-x: 0.5rem;
+	--rd-pad-chip: 0.0625rem 0.375rem;
+	--rd-gap-section: 1.25rem;
+	--rd-gap-block: 0.5rem;
+	--rd-gap-para: 0.375rem;
+	--rd-control-h: 1.5rem; /* 24px, the minimum */
+	--rd-expnav-h: 2.25rem; /* 36px */
+	--rd-measure: none;
+}
+
+:root[data-theme="dark"],
+:root.dark {
+	--rd-page-bg: oklch(0.16 0.014 var(--hue));
+	--rd-card-bg: oklch(0.23 0.015 var(--hue));
+	--rd-surface: oklch(0.23 0.015 var(--hue));
+	--rd-surface-inset: oklch(0.275 0.016 var(--hue));
+	--rd-primary: oklch(0.75 0.14 var(--hue));
+	--rd-accent: oklch(0.75 0.1 var(--hue));
+	--rd-accent-ink: var(--rd-accent);
+	--rd-btn-bg: oklch(0.33 0.035 var(--hue));
+	--rd-btn-bg-hover: oklch(0.38 0.04 var(--hue));
+	--rd-plain-hover: oklch(0.3 0.035 var(--hue));
+	--rd-text: rgba(255, 255, 255, 0.75);
+	--rd-text-strong: rgba(255, 255, 255, 0.92);
+	--rd-text-muted: rgba(255, 255, 255, 0.6);
+	--rd-text-faint: rgba(255, 255, 255, 0.3);
+	--rd-line: rgba(255, 255, 255, 0.1);
+	--rd-line-soft: rgba(255, 255, 255, 0.08);
+	--rd-codeblock-bg: oklch(0.17 0.015 var(--hue));
+	--rd-seq-1: oklch(0.3 0.04 var(--hue));
+	--rd-seq-2: oklch(0.42 0.08 var(--hue));
+	--rd-seq-3: oklch(0.55 0.11 var(--hue));
+	--rd-seq-4: oklch(0.7 0.13 var(--hue));
+	--rd-seq-5: oklch(0.85 0.1 var(--hue));
+	--rd-good: oklch(0.72 0.12 160);
+	--rd-warn: oklch(0.78 0.12 80);
+	--rd-bad: oklch(0.72 0.15 25);
+}
+
+/* ---- Page ---- */
+.rd-body {
+	margin: 0;
+	background: var(--rd-page-bg);
+	color: var(--rd-text);
+	font: 400 var(--rd-fs-base) / var(--rd-lh) var(--rd-font);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Width contract: default = the main site's content column (54.5rem). --wide = the navbar's width (1168px):
+   the content edges line up with the navbar card. Use it for tabbed reports, never for a single column. */
+.rd-container {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--rd-content-width);
+	margin: 0 auto;
+	padding: var(--rd-space-6) var(--rd-pad-surface) var(--rd-gap-section);
+}
+.rd-container--wide { max-width: var(--rd-navbar-width); } /* matches the injected navbar width */
+
+/* Content card: the page's main column is one rounded surface on the page ground, like the main post's card.
+   Nested cards (stats, briefs, folds, figures, a page's own --rd-card-bg panels) switch to the inset tone so they
+   still read as cards on it. Below 768px the card is full-bleed with rounded top corners, as on the main post. */
+main:is(.rd-container, .rd-container--wide, .rd-tabbed) {
+	--rd-card-bg: var(--rd-surface-inset);
+	background: var(--rd-surface);
+	border-radius: var(--rd-radius);
+}
+/* From 768px up the card keeps the navbar card's 16px inset (calc(min(100%, 75em) - 2em)), so it never runs edge to edge. */
+@media (min-width: 768px) {
+	.rd-container { max-width: min(100% - 2rem, var(--rd-content-width)); }
+	.rd-container--wide { max-width: min(100% - 2rem, var(--rd-navbar-width)); }
+}
+@media (max-width: 767.98px) {
+	:root { --rd-pad-surface: 1.25rem; }
+	main:is(.rd-container, .rd-container--wide, .rd-tabbed) { border-radius: var(--rd-radius) var(--rd-radius) 0 0; }
+}
+
+/* ---- Cards ---- */
+.rd-card {
+	background: var(--rd-card-bg);
+	border-radius: var(--rd-radius);
+	padding: var(--rd-pad-card);
+	margin: var(--rd-gap-block) 0;
+}
+.rd-card > :first-child { margin-top: 0; }
+.rd-card > :last-child { margin-bottom: 0; }
+
+/* ---- Type (scoped so it never leaks into a report's own components) ---- */
+.rd-prose { color: var(--rd-text); }
+.rd-prose h1, .rd-prose h2, .rd-prose h3, .rd-prose h4 {
+	color: var(--rd-text-strong);
+	font-weight: 700;
+	line-height: 1.3;
+}
+.rd-prose h1 { font-size: var(--rd-fs-h1); margin: 0 0 var(--rd-space-2); }
+.rd-prose h2 {
+	font-size: var(--rd-fs-h2);
+	margin: var(--rd-gap-section) 0 var(--rd-gap-block);
+	padding-left: 0.9rem;
+	position: relative;
+}
+.rd-prose h2::before { /* the site's accent bar before section headings */
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0.2em;
+	bottom: 0.2em;
+	width: 0.25rem;
+	border-radius: 0.125rem;
+	background: var(--rd-primary);
+}
+.rd-prose h3 { font-size: var(--rd-fs-h3); margin: var(--rd-gap-block) 0 var(--rd-gap-para); }
+.rd-prose p { margin: var(--rd-gap-para) 0; max-width: var(--rd-measure); }
+.rd-prose li { max-width: var(--rd-measure); }
+.rd-prose a {
+	color: var(--rd-accent-ink);
+	text-decoration: underline;
+	text-decoration-color: var(--rd-line);
+	text-underline-offset: 3px;
+}
+.rd-prose a:hover { text-decoration-color: var(--rd-accent); }
+.rd-prose hr { border: 0; border-top: 1px dashed var(--rd-line); margin: var(--rd-gap-section) 0; }
+.rd-prose blockquote {
+	margin: var(--rd-gap-block) 0;
+	padding: 0.25rem 1rem;
+	border-left: 0.25rem solid var(--rd-primary);
+	background: var(--rd-btn-bg);
+	border-radius: 0 var(--rd-radius-sm) var(--rd-radius-sm) 0;
+}
+.rd-prose code {
+	font-family: var(--rd-font-mono);
+	font-size: 0.875em;
+	background: var(--rd-code-bg);
+	color: var(--rd-code-fg);
+	padding: 0.1em 0.35em;
+	border-radius: 0.25rem;
+}
+.rd-prose pre {
+	background: var(--rd-codeblock-bg);
+	color: var(--rd-codeblock-fg);
+	padding: var(--rd-pad-card);
+	border-radius: var(--rd-radius-sm);
+	overflow-x: auto;
+}
+.rd-prose pre code { background: none; color: inherit; padding: 0; }
+
+/* Title stamp: <h1>Title<span class="rd-stamp"><span class="rd-stamp__sep"> · </span>created … · updated …</span></h1>.
+   The h1's text still ends with "· created … · updated …" (title-stamp rule); on screen it is a muted line under the title. */
+.rd-stamp { display: block; margin-top: var(--rd-space-1); color: var(--rd-text-muted); font-size: var(--rd-fs-sm); font-weight: 400; line-height: var(--rd-lh); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.rd-stamp__sep { display: none; }
+
+.rd-meta { color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+.rd-eyebrow {
+	color: var(--rd-text-muted);
+	font-size: var(--rd-fs-xs);
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* ---- Tables (scroll inside the container, never widen the page) ---- */
+.rd-table-wrap { overflow-x: auto; margin: var(--rd-gap-block) 0; border-radius: var(--rd-radius-sm); scrollbar-width: thin; scrollbar-color: var(--rd-text-faint) transparent; }
+.rd-table { width: 100%; border-collapse: collapse; font-size: var(--rd-fs-table); font-variant-numeric: tabular-nums; }
+.rd-table th, .rd-table td { padding: var(--rd-pad-cell-y) var(--rd-pad-cell-x); text-align: left; border-bottom: 1px solid var(--rd-line-soft); }
+.rd-table th { color: var(--rd-text-strong); font-weight: 700; background: var(--rd-btn-bg); }
+.rd-table td.rd-num, .rd-table th.rd-num { text-align: right; }
+.rd-table-wrap > .rd-table > caption { position: sticky; left: 0; } /* a wide table scrolls under its caption, which stays in view */
+.rd-table code { font-size: 1em; } /* keep table code at the cell size: never below the 11px floor */
+.rd-table tr:hover td { background: var(--rd-plain-hover); }
+
+/* ---- Stat tiles: the headline-number pattern ---- */
+.rd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--rd-space-2); margin: var(--rd-gap-block) 0; }
+.rd-stat { background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); border-top: 3px solid var(--rd-line); }
+.rd-stat--candidate { border-top-color: var(--rd-accent); }
+.rd-stat--reference { border-top-color: var(--rd-cat-3); }
+.rd-stat--reference .rd-stat__value { color: var(--rd-text-strong); }
+.rd-stat__value { font-size: var(--rd-fs-stat); font-weight: 700; line-height: 1.1; color: var(--rd-accent); font-variant-numeric: tabular-nums; }
+.rd-stat__label { margin-top: var(--rd-space-1); color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+.rd-stat__note { margin-top: var(--rd-space-2); color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+.rd-stat__delta { display: flex; align-items: center; gap: 0.3rem; margin-top: var(--rd-space-2); font-size: var(--rd-fs-sm); font-weight: 600; color: var(--rd-text-muted); }
+.rd-stat__delta--good { color: var(--rd-good); }
+.rd-stat__delta--bad { color: var(--rd-bad); }
+
+/* ---- Callouts ---- */
+.rd-callout { border-left: 0.25rem solid var(--rd-primary); background: var(--rd-card-bg); border-radius: 0 var(--rd-radius-sm) var(--rd-radius-sm) 0; padding: var(--rd-pad-callout); margin: var(--rd-gap-block) 0; }
+.rd-callout--good { border-color: var(--rd-good); }
+.rd-callout--warn { border-color: var(--rd-warn); }
+.rd-callout--bad { border-color: var(--rd-bad); }
+.rd-callout__title { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--rd-text-strong); margin: 0 0 var(--rd-space-1); }
+
+/* ---- Figures & charts ---- */
+.rd-figure { margin: var(--rd-gap-section) 0; background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); }
+.rd-figure { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--rd-text-faint) transparent; }
+.rd-figure img { max-width: 100%; height: auto; display: block; border-radius: var(--rd-radius-sm); }
+/* Charts: never shrink below ~42rem (the 680-unit viewBox at 1:1). On a phone the figure scrolls sideways
+   inside itself, so axis and annotation text stays at the density size instead of scaling below 11px. */
+.rd-figure > svg { display: block; width: 100%; min-width: 42rem; height: auto; border-radius: var(--rd-radius-sm); }
+.rd-figure figcaption { margin-top: var(--rd-space-2); color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+/* When the chart is wider than the figure (phones), only the chart scrolls: captions, step text and controls stay in view. */
+.rd-figure > :not(svg) { position: sticky; left: 0; }
+
+/* ---- Buttons / chips / nav tabs ---- */
+.rd-btn {
+	display: inline-flex; align-items: center; gap: 0.35rem;
+	min-height: var(--rd-control-h); padding: 0 var(--rd-space-3);
+	border: 0; border-radius: var(--rd-radius-sm);
+	background: var(--rd-btn-bg); color: var(--rd-accent-ink); font: 500 var(--rd-fs-sm) var(--rd-font); cursor: pointer;
+}
+.rd-btn:hover { background: var(--rd-btn-bg-hover); }
+.rd-chip {
+	display: inline-flex; align-items: center; gap: 0.3rem;
+	padding: var(--rd-pad-chip); border-radius: 999px;
+	background: var(--rd-btn-bg); color: var(--rd-accent-ink);
+	font-size: var(--rd-fs-xs); font-weight: 500; line-height: 1.6;
+}
+.rd-chip--good { color: var(--rd-good); }
+.rd-chip--warn { color: var(--rd-warn); }
+.rd-chip--bad { color: var(--rd-bad); }
+.rd-chip--neutral { color: var(--rd-text-muted); }
+.rd-tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--rd-line); margin: var(--rd-gap-block) 0; }
+.rd-tabs a { display: inline-flex; align-items: center; min-height: var(--rd-control-h); padding: 0 var(--rd-space-3); border-radius: var(--rd-radius-sm) var(--rd-radius-sm) 0 0; color: var(--rd-text); text-decoration: none; }
+.rd-tabs a:hover { background: var(--rd-plain-hover); color: var(--rd-accent); }
+.rd-tabs a[aria-current="page"], .rd-tabs a.is-active { color: var(--rd-accent-ink); box-shadow: inset 0 -2px 0 var(--rd-primary); }
+
+/* ---- Focus & motion & print ---- */
+.rd-body :focus-visible { outline: 2px solid var(--rd-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rd-body * { transition: none !important; animation: none !important; } }
+@media print {
+	.rd-body { background: #fff; color: #000; }
+	.rd-card, .rd-stat, .rd-figure { break-inside: avoid; box-shadow: none; }
+}
+
+/* ======================================================================
+   Scientific writing: math, numbered equations/figures/tables, theorems,
+   proofs, citations, references, footnotes, abstract.
+   Math is rendered with KaTeX (pinned 0.16.27). Markdown posts get it from the site
+   ($...$ inline, $$...$$ display; escape a literal dollar as \$). Standalone reports pre-render
+   with katex.renderToString at build time and link katex.min.css; no runtime JS needed.
+   ====================================================================== */
+.rd-prose { counter-reset: rd-eq rd-fig rd-tbl rd-thm; }
+
+.rd-authors { color: var(--rd-text-strong); font-weight: 500; margin: var(--rd-space-1) 0; }
+.rd-affil { color: var(--rd-text-muted); font-size: var(--rd-fs-sm); margin: 0 0 var(--rd-gap-block); }
+.rd-abstract { background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); margin: var(--rd-gap-block) 0; font-size: var(--rd-fs-base); }
+.rd-abstract > .rd-abstract__title { font-weight: 700; color: var(--rd-text-strong); margin: 0 0 var(--rd-space-1); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--rd-fs-xs); }
+.rd-keywords { color: var(--rd-text-muted); font-size: var(--rd-fs-xs); margin-top: var(--rd-space-2); }
+.rd-keywords strong { color: var(--rd-text); }
+
+/* Math */
+.rd-prose .katex { font-size: 1.05em; color: inherit; }
+.rd-prose .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: var(--rd-space-1) 0; }
+.rd-prose .katex-display > .katex { white-space: nowrap; }
+
+/* Numbered display equation: <div class="rd-equation" id="eq-model"> <KaTeX display> </div> */
+.rd-equation { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--rd-space-4); margin: var(--rd-gap-block) 0; counter-increment: rd-eq; }
+.rd-equation::after { content: "(" counter(rd-eq) ")"; color: var(--rd-text-muted); font-variant-numeric: tabular-nums; }
+.rd-equation--unnumbered { counter-increment: none; }
+.rd-equation--unnumbered::after { content: ""; }
+.rd-equation:target { background: var(--rd-btn-bg); border-radius: var(--rd-radius-sm); }
+
+/* Theorem-like blocks share one counter, like amsthm with [theorem] numbering */
+.rd-theorem, .rd-lemma, .rd-proposition, .rd-definition, .rd-corollary {
+	margin: var(--rd-gap-block) 0; padding: var(--rd-pad-callout); background: var(--rd-card-bg);
+	border-left: 0.25rem solid var(--rd-primary); border-radius: 0 var(--rd-radius-sm) var(--rd-radius-sm) 0;
+	counter-increment: rd-thm;
+}
+.rd-theorem::before { content: "Theorem " counter(rd-thm) ". "; }
+.rd-lemma::before { content: "Lemma " counter(rd-thm) ". "; }
+.rd-proposition::before { content: "Proposition " counter(rd-thm) ". "; }
+.rd-corollary::before { content: "Corollary " counter(rd-thm) ". "; }
+.rd-definition::before { content: "Definition " counter(rd-thm) ". "; }
+.rd-theorem::before, .rd-lemma::before, .rd-proposition::before, .rd-corollary::before, .rd-definition::before {
+	font-weight: 700; color: var(--rd-text-strong);
+}
+.rd-theorem, .rd-lemma, .rd-proposition, .rd-corollary { font-style: italic; }
+.rd-definition { font-style: normal; }
+.rd-proof { margin: var(--rd-gap-block) 0 var(--rd-gap-section); padding-right: 1.5rem; position: relative; }
+.rd-proof::before { content: "Proof. "; font-style: italic; font-weight: 700; color: var(--rd-text-strong); }
+.rd-proof::after { content: "\220E"; position: absolute; right: 0; bottom: 0; color: var(--rd-text-muted); }
+.rd-remark::before { content: "Remark. "; font-style: italic; font-weight: 700; }
+
+/* Auto-numbered figure and table captions */
+.rd-figure { counter-increment: rd-fig; }
+.rd-figure figcaption::before { content: "Figure " counter(rd-fig) ". "; font-weight: 700; color: var(--rd-text-strong); }
+.rd-table-wrap { counter-increment: rd-tbl; }
+.rd-table caption { caption-side: top; text-align: left; padding: 0 0 var(--rd-space-2); color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+.rd-table caption::before { content: "Table " counter(rd-tbl) ". "; font-weight: 700; color: var(--rd-text-strong); }
+.rd-ref { color: var(--rd-accent-ink); }
+
+/* Citations and references: <a class="rd-cite" href="#ref-dean">[1]</a>; <ol class="rd-refs"><li id="ref-dean"> */
+.rd-cite { color: var(--rd-accent-ink); text-decoration: none; white-space: nowrap; }
+.rd-cite:hover { text-decoration: underline; }
+.rd-refs { list-style: none; counter-reset: rd-ref; padding: 0; margin: var(--rd-gap-block) 0; font-size: var(--rd-fs-sm); }
+.rd-refs li { counter-increment: rd-ref; position: relative; padding-left: 2.25rem; margin: var(--rd-space-2) 0; }
+.rd-refs li::before { content: "[" counter(rd-ref) "]"; position: absolute; left: 0; color: var(--rd-text-muted); font-variant-numeric: tabular-nums; }
+.rd-refs li:target { background: var(--rd-btn-bg); border-radius: var(--rd-radius-sm); }
+.rd-refs .rd-doi { color: var(--rd-accent-ink); word-break: break-all; }
+
+/* Footnotes: <sup class="rd-fn"><a href="#fn1" id="fnref1">1</a></sup> */
+sup.rd-fn { font-size: 0.875em; line-height: 0; vertical-align: super; }
+.rd-fn a { color: var(--rd-accent-ink); text-decoration: none; }
+.rd-footnotes { border-top: 1px solid var(--rd-line); margin-top: var(--rd-gap-section); padding-top: var(--rd-space-2); font-size: var(--rd-fs-xs); color: var(--rd-text-muted); }
+.rd-footnotes li:target { background: var(--rd-btn-bg); }
+
+@media print {
+	.rd-equation, .rd-theorem, .rd-lemma, .rd-proposition, .rd-definition, .rd-corollary, .rd-proof { break-inside: avoid; }
+	.rd-prose a { color: inherit; text-decoration: none; }
+}
+
+/* ======================================================================
+   Icons: Lucide, from the inlined sprite (scripts/build-lucide-sprite.mjs writes the
+   <symbol>s between the lucide-sprite markers of each page). Stroke comes from this class.
+   <svg class="rd-icon" aria-hidden="true"><use href="#i-file-text"/></svg>
+   ====================================================================== */
+.rd-icon {
+	display: inline-block;
+	flex: none;
+	width: 1.25em;
+	height: 1.25em;
+	vertical-align: -0.2em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.rd-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: var(--rd-space-2); list-style: none; padding: 0; margin: var(--rd-gap-block) 0; }
+.rd-icon-grid li { display: flex; align-items: center; gap: var(--rd-space-2); padding: var(--rd-space-2) var(--rd-space-3); background: var(--rd-card-bg); border-radius: var(--rd-radius-sm); font-size: var(--rd-fs-sm); color: var(--rd-text-muted); overflow-wrap: anywhere; }
+.rd-icon-grid .rd-icon { width: 1.5em; height: 1.5em; color: var(--rd-accent); }
+
+/* ======================================================================
+   Breadcrumb band (rd-crumb-band) and trail (rd-breadcrumb). standalone-header.ts injects the band at the top of
+   <body>. It is sticky directly under the navbar card (top: --rd-navbar-h) and --rd-crumb-h tall. Its opaque surface
+   (::before, --rd-page-bg) has the navbar card's frame: full width below 768px, the card's width and left edge from
+   768px up. Content scrolls under it and is hidden; the section bar sticks under it. A page with no trail (opted out,
+   or no title) keeps an empty band one gap tall (--rd-navbar-gap), so the gap under the navbar is never transparent.
+   The band box itself spans the body's content box, so the trail inside uses the same column rules as the page's own
+   container (default, --wide, --tabbed, or --page for a page-owned column) and lines up with its text.
+   Frames are centred and standalone pages have no layout scrollbar, so 100vw is the html width.
+   One line: a long title ends in an ellipsis. The separator is a CSS mask of Lucide chevron-right (no glyph).
+   Pages never write the band by hand.
+   ====================================================================== */
+.rd-crumb-band {
+	--rd-crumb-band-w: 100vw;
+	position: sticky;
+	top: var(--rd-navbar-h);
+	z-index: 999; /* above any page content (it must hide what scrolls under it), below the navbar (1000) */
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	height: var(--rd-crumb-h);
+	margin: 0;
+}
+@media (min-width: 768px) { .rd-crumb-band { --rd-crumb-band-w: min(100vw - 2rem, var(--rd-navbar-width)); } } /* the navbar card: calc(min(100%, 75em) - 2em) */
+.rd-crumb-band::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	top: 0;
+	bottom: 0;
+	left: calc(50% - var(--rd-crumb-band-w) / 2);
+	width: var(--rd-crumb-band-w);
+	background: var(--rd-page-bg);
+}
+html:has(.rd-crumb-band--empty) { --rd-crumb-h: var(--rd-navbar-gap); }
+.rd-crumb-band .rd-breadcrumb {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	flex: 1 1 auto;
+	min-width: 0;
+	max-width: var(--rd-content-width); /* rd-container */
+	height: 100%;
+	margin: 0 auto;
+	padding: 0 var(--rd-pad-surface); /* = the content card's padding: the trail starts on the card's text edge */
+	font: 400 var(--rd-crumb-fs) / 1.5rem var(--rd-font);
+	color: var(--rd-text-muted);
+}
+.rd-crumb-band--wide .rd-breadcrumb, .rd-crumb-band--tabbed .rd-breadcrumb { max-width: var(--rd-navbar-width); }
+@media (min-width: 768px) { /* = the card's width rules (base.css, .rd-tabbed): the trail starts on the card's text edge */
+	.rd-crumb-band .rd-breadcrumb { max-width: min(100% - 2rem, var(--rd-content-width)); }
+	.rd-crumb-band--wide .rd-breadcrumb, .rd-crumb-band--tabbed .rd-breadcrumb { max-width: min(100% - 2rem, var(--rd-navbar-width)); }
+}
+.rd-crumb-band--page .rd-breadcrumb { max-width: calc(var(--rd-content-width) + 2 * var(--rd-space-4)); padding-inline: var(--rd-space-4); } /* a page-owned column keeps its own 16px gutter */
+.rd-breadcrumb ol { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.rd-breadcrumb li { display: flex; align-items: center; flex: none; min-width: 0; }
+.rd-breadcrumb li:last-child { flex: 0 1 auto; }
+.rd-breadcrumb li + li::before {
+	content: "";
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	margin: 0 0.25rem;
+	background: var(--rd-text-faint);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.rd-breadcrumb a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 1.5rem; /* 24px tap target at every width */
+	border-radius: var(--rd-radius-sm);
+	color: inherit;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: color 0.15s ease-out;
+}
+.rd-breadcrumb a:hover { color: var(--rd-accent); }
+.rd-breadcrumb a:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px; }
+.rd-breadcrumb [aria-current="page"] {
+	display: block;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	line-height: 1.5rem;
+	color: var(--rd-text);
+}
+@media print { .rd-crumb-band { display: none; } }
+
+/* ======================================================================
+   Report layout: hero, experiment navbar, section headers, brief, findings, runs, folds
+   ====================================================================== */
+/* Section bar (rd-expnav): the navbar-width frame, the breadcrumb band's height (--rd-crumb-h) under the injected navbar card. The
+   first link starts flush at the bar's left edge (no left inset); the right keeps a 16px gutter so a scrolled-to-end bar does not
+   butt against the card edge. Over a content card of its own width (tabbed and wide reports) it is that card's top instead (see
+   "The bar is the card's top" below). The injected navbar is sticky (standalone-header.ts, like the main site), so the bar sticks at
+   --rd-navbar-h + --rd-crumb-h (the band's height under it). Links scroll sideways inside the bar; edge fades show where more is, and the scroll-spy keeps the active
+   link in view. Links are plain anchors; scroll-spy adds .is-active (see template.html). */
+@media (max-width: 767.98px) { :root { --rd-navbar-h: 3.9375rem; } } /* 4.5 x 14px: the navbar's font drops to 14px below 768px */
+.rd-expnav {
+	position: sticky;
+	top: calc(var(--rd-navbar-h) + var(--rd-crumb-h));
+	z-index: 20;
+	box-sizing: border-box;
+	display: flex;
+	gap: 0.125rem;
+	width: 100%;
+	max-width: var(--rd-navbar-width);
+	margin: 0 auto;
+	padding: 0 var(--rd-space-4) 0 0; /* flush left: the first tab starts at the bar's edge; the right keeps a 16px gutter */
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none; /* no visible bar: the track is swipeable and the edge fade shows more */
+	min-height: var(--rd-expnav-h);
+	background: var(--rd-surface);
+	border-radius: var(--rd-radius);
+	border-bottom: var(--rd-expnav-line) solid transparent; /* keeps the bar's height (sticky offsets add it); the card edge is the rule */
+}
+/* Inside the content card (shell-rendered pages put the tab bar under the hero) it is a plain tab row with its rule. */
+main .rd-expnav { border-radius: 0; border-bottom-color: var(--rd-line); }
+@media (max-width: 767.98px) { .rd-expnav { border-radius: 0; } } /* full-bleed under the full-bleed navbar card */
+/* Over a narrower card (a single column) the bar is a card strip one main-site gap (16px) above it. */
+.rd-expnav ~ main:is(.rd-container, .rd-container--wide, .rd-tabbed) { margin-top: var(--rd-space-4); }
+/* The bar is the card's top over a card of its own width: the card's width, rounded top corners, a rule under the tabs, and the
+   card flush and square under it. Nothing changes shape when it sticks, and text never slides under it without an edge. The
+   first tab's icon sits on the content's text edge (the tab's own 12px padding is part of the card padding). */
+.rd-expnav:has(~ main:is(.rd-container--wide, .rd-tabbed)) {
+	padding: 0 var(--rd-pad-surface) 0 calc(var(--rd-pad-surface) - var(--rd-space-3));
+	border-radius: var(--rd-radius) var(--rd-radius) 0 0;
+	border-bottom-color: var(--rd-line);
+}
+@media (min-width: 768px) { .rd-expnav:has(~ main:is(.rd-container--wide, .rd-tabbed)) { max-width: min(100% - 2rem, var(--rd-navbar-width)); } }
+@media (max-width: 767.98px) { .rd-expnav:has(~ main:is(.rd-container--wide, .rd-tabbed)) { border-radius: 0; } }
+.rd-expnav ~ main:is(.rd-container--wide, .rd-tabbed) { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.rd-expnav::-webkit-scrollbar { display: none; }
+.rd-expnav a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	flex: none;
+	min-height: var(--rd-expnav-h);
+	padding: 0 var(--rd-space-3);
+	color: var(--rd-text-muted);
+	font-size: var(--rd-fs-sm);
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+	box-shadow: inset 0 -3px 0 transparent;
+	transition: color 0.15s ease, box-shadow 0.15s ease;
+}
+.rd-expnav a:hover { color: var(--rd-text-strong); }
+.rd-expnav a.is-active { color: var(--rd-accent-ink); box-shadow: inset 0 -3px 0 var(--rd-accent); }
+.rd-expnav a:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: -2px; }
+.rd-expnav .rd-icon { color: var(--rd-accent); }
+/* Edge fades: the scroll-spy sets .is-fade-start / .is-fade-end only while links are hidden on that side. The fades are
+   sticky pseudo-elements with zero flow width, so the bar's own background stays opaque under them. */
+.rd-expnav::before, .rd-expnav::after { content: none; }
+.rd-expnav.is-fade-start::before, .rd-expnav.is-fade-end::after {
+	content: ""; position: sticky; flex: none; width: 2.5rem; pointer-events: none;
+}
+.rd-expnav.is-fade-start::before { left: 0; margin-right: -2.5rem; background: linear-gradient(to right, var(--rd-surface) 30%, transparent); }
+.rd-expnav.is-fade-end::after { right: 0; margin-left: -2.5rem; background: linear-gradient(to left, var(--rd-surface) 30%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+	html:has(.rd-expnav) { scroll-behavior: smooth; }
+}
+
+/* Tabbed reports. The tab bar and the content use the navbar card's width (--rd-navbar-width, 1168px from 1200px up),
+   so their edges line up with the navbar card. The "On this page" rail (.rd-toc) sits OUTSIDE that width in the right
+   page margin, as the main post page's TOC does (Fuwari, src/components/widget/TOC.astro; measured on /posts/rust-learnings/):
+   from 1536px up (the main site's 2xl breakpoint) it is position:fixed at top 3.5rem, width (100vw - navbar) / 2 - 1rem,
+   height calc(100vh - 20rem), a 2rem spacer at the top and bottom, and a dashed indicator bar spanning every section that
+   intersects the viewport (the report's scroll-spy script ports TOC.astro's logic; keep them in step).
+   Below 1536px the rail is a disclosure ("On this page") above the content, open by default so no-JS sees every link. */
+:root {
+  --rd-toc-width: calc((100vw - var(--rd-navbar-width)) / 2 - 2rem); /* = the main TOC: the 16px gap to the navbar card, 16px to the viewport edge */
+  --rd-toc-badge-bg: oklch(0.91 0.05 var(--hue)); /* = main --toc-badge-bg; accent-ink on it 4.59:1 at hue 250 */
+  --rd-toc-hover: oklch(0.926 0.015 var(--hue));
+  --rd-toc-active: oklch(0.9 0.015 var(--hue));
+  --rd-toc-text: rgba(0, 0, 0, 0.56); /* = main .text-50; 4.5:1+ on page, hover and active grounds */
+  --rd-toc-text-faint: rgba(0, 0, 0, 0.3);
+}
+:root[data-theme="dark"],
+:root.dark {
+  --rd-toc-badge-bg: var(--rd-btn-bg);
+  --rd-toc-hover: oklch(0.22 0.02 var(--hue));
+  --rd-toc-active: oklch(0.25 0.02 var(--hue));
+  --rd-toc-text: rgba(255, 255, 255, 0.5);
+  --rd-toc-text-faint: rgba(255, 255, 255, 0.3);
+}
+html:has(.rd-tabbed) { --rd-footer-width: var(--rd-navbar-width); } /* the injected license card follows the tabbed width */
+/* The content card spans the navbar card's edges from 768px up (the card's own formula: min(100%, 75rem) - 2rem), and
+   every tab's sections, cards and tables span the content card's inner edges (--rd-pad-surface in from each side), like the
+   main post's card. Below 768px the card is full-bleed (base.css) with the narrower --rd-pad-surface. */
+.rd-tabbed { box-sizing: border-box; width: 100%; max-width: min(100% - 2rem, var(--rd-navbar-width)); margin: 0 auto; padding: var(--rd-space-6) var(--rd-pad-surface) var(--rd-gap-section); }
+@media (max-width: 767.98px) { .rd-tabbed { max-width: none; } }
+.rd-with-toc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rd-gap-block); min-width: 0; }
+.rd-tabpanel[hidden] { display: none; }
+.rd-tab__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rd-gap-block); min-width: 0; }
+/* Below 1536px the rail is the disclosure above the content. It sticks flush under the section bar (navbar + band + bar,
+   no gap, so nothing scrolls through between them), so it stays in reach while the reader scrolls the tab. With JS it is
+   one line (see "Narrow, with JS" below); without JS it is the open list. Wide screens use the fixed margin rail below. */
+.rd-toc { min-width: 0; position: sticky; align-self: start; z-index: 2; top: calc(var(--rd-navbar-h) + var(--rd-crumb-h) + var(--rd-expnav-h) + var(--rd-expnav-line)); max-height: calc(100vh - var(--rd-navbar-h) - var(--rd-crumb-h) - var(--rd-expnav-h) - var(--rd-expnav-line)); overflow-y: auto; background: var(--rd-surface); padding-bottom: var(--rd-space-2); border-bottom: 1px solid var(--rd-line-soft); }
+.rd-toc summary { display: flex; align-items: center; gap: 0.4rem; min-height: var(--rd-control-h); padding: 0 0.5rem; color: var(--rd-toc-text); font-size: var(--rd-fs-sm); font-weight: 600; cursor: pointer; list-style: none; }
+.rd-toc summary::-webkit-details-marker { display: none; }
+.rd-toc summary .rd-icon { color: var(--rd-accent); }
+.rd-toc ol { list-style: none; margin: 0; padding: 0; position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 0.5rem; }
+.rd-toc li { margin: 0; min-width: 0; }
+/* Entries: the main TOC's markup and metrics (px-2 py-2 gap-2, min-h 36px, rounded-xl; 20px badge, rounded-lg; text-sm 14px/20px). */
+.rd-toc a { position: relative; display: flex; gap: 0.5rem; width: 100%; min-height: 2.25rem; box-sizing: border-box; padding: 0.5rem; border-radius: 0.75rem; color: inherit; text-decoration: none; transition: background-color 0.15s ease; }
+.rd-toc a:hover { background: var(--rd-toc-hover); }
+.rd-toc a:active { background: var(--rd-toc-active); }
+.rd-toc a:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 1px; }
+.rd-toc__badge { display: flex; align-items: center; justify-content: center; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 0.5rem; background: var(--rd-toc-badge-bg); color: var(--rd-accent-ink); font-size: 0.75rem; font-weight: 700; }
+.rd-toc__text { min-width: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--rd-toc-text); overflow-wrap: anywhere; }
+.rd-toc__indicator { display: none; position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: -1; box-sizing: border-box; border: 2px dashed var(--rd-toc-hover); border-radius: 0.75rem; background: var(--rd-toc-hover); pointer-events: none; transition: all 0.15s ease; }
+/* Narrow: the disclosure. The highlighted entries get the hover fill (the indicator bar is the rail's form). */
+@media (max-width: 1535px) {
+  .rd-toc a.visible { background: var(--rd-toc-hover); }
+}
+/* Narrow, with JS: one sticky line, "On this page" and the current section, and the list opens over the content, so the
+   stuck header never grows by the list. The injected rail script (src/chrome/rail-bar.ts) closes the disclosure, adds
+   .is-bar and keeps .rd-toc__current and a.is-current on the section being read. Until it runs the list is hidden here,
+   so the page never jumps when it collapses. Without JS (scripting: none) none of this applies: the open list. */
+@media (max-width: 1535px) and (scripting: enabled) {
+  :root { --rd-toc-bar-h: calc(var(--rd-control-h) + 1px); } /* the line and its rule: anchor jumps clear it */
+  .rd-toc { overflow: visible; max-height: none; padding-bottom: 0; }
+  .rd-toc:not(.is-bar) details > :not(summary) { display: none; }
+  .rd-toc summary { min-height: var(--rd-expnav-h); }
+  .rd-toc summary::after { content: ""; flex: none; margin: 0 0.25rem 0 auto; width: 0.4em; height: 0.4em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); transition: transform 0.15s ease; }
+  .rd-toc details[open] > summary::after { transform: translateY(0.1em) rotate(-135deg); }
+  .rd-toc__current { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--rd-text-strong); font-weight: 500; }
+  .rd-toc__current:empty { display: none; }
+  .rd-toc__current::before { content: ""; flex: none; width: 1px; height: 1em; margin-right: 0.15rem; background: var(--rd-line); }
+  .rd-toc__current .rd-toc__text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: inherit; }
+  .rd-toc.is-bar details > ol { position: absolute; top: 100%; left: 0; right: 0; z-index: 3; max-height: min(60vh, 30rem); overflow-y: auto; overscroll-behavior: contain; padding: var(--rd-space-2); background: var(--rd-surface); border-radius: 0 0 var(--rd-radius) var(--rd-radius); box-shadow: 0 0 0 1px var(--rd-line-soft), 0 16px 32px -16px rgb(0 0 0 / 0.3); }
+  .rd-toc a.visible { background: none; }
+  .rd-toc a.is-current { background: var(--rd-toc-hover); }
+  .rd-toc a.is-current .rd-toc__text { color: var(--rd-text-strong); }
+}
+@media (max-width: 767.98px) and (scripting: enabled) {
+  .rd-toc__label:has(+ .rd-toc__current:not(:empty)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the nav's aria-label still names it */
+  .rd-toc__current::before { content: none; }
+}
+/* Wide (1536px+): the rail, fixed in the right margin, like the main post page's TOC. */
+@media (min-width: 1536px) {
+  .rd-toc { position: fixed; top: 3.5rem; left: calc(50% + var(--rd-navbar-width) / 2 + 1rem); z-index: 1; width: var(--rd-toc-width); height: calc(100vh - 20rem); box-sizing: border-box; padding: 2rem 0; background: none; border-bottom: 0; overflow-x: hidden; overflow-y: scroll; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 calc(100% - 2rem), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0%, #000 2rem, #000 calc(100% - 2rem), transparent 100%); }
+  .rd-toc::-webkit-scrollbar { display: none; }
+  .rd-toc summary { display: none; }
+  .rd-toc ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rd-toc.is-live .rd-toc__indicator { display: block; }
+  .rd-toc:hover .rd-toc__indicator { background: transparent; border-color: var(--rd-toc-active); }
+}
+
+/* Section header: an icon badge, an h2, and an id that the navbar links to. */
+.rd-prose .rd-section__head { display: flex; align-items: center; gap: var(--rd-space-3); margin: var(--rd-gap-section) 0 var(--rd-gap-block); scroll-margin-top: calc(var(--rd-navbar-h) + var(--rd-crumb-h) + var(--rd-expnav-h) + var(--rd-toc-bar-h, 0px) + var(--rd-space-4)); }
+.rd-prose .rd-section__head h2 { margin: 0; padding: 0; font-size: var(--rd-fs-h2); }
+.rd-prose .rd-section__head h2::before { content: none; }
+.rd-section__icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 2em;
+	height: 2em;
+	font-size: var(--rd-fs-h2);
+	border-radius: var(--rd-radius-sm);
+	background: var(--rd-btn-bg);
+	color: var(--rd-accent);
+}
+.rd-section__icon .rd-icon { width: 1em; height: 1em; }
+.rd-prose [id] { scroll-margin-top: calc(var(--rd-navbar-h) + var(--rd-crumb-h) + var(--rd-expnav-h) + var(--rd-toc-bar-h, 0px) + var(--rd-space-4)); }
+
+/* Hero: eyebrow, h1, lede, a row of status chips and meta. */
+.rd-hero { padding: var(--rd-gap-block) 0 var(--rd-space-2); }
+.rd-prose .rd-hero h1 { font-size: var(--rd-fs-h1); line-height: 1.2; letter-spacing: -0.01em; margin: var(--rd-space-1) 0 var(--rd-space-2); overflow-wrap: break-word; }
+.rd-hero__lede { font-size: var(--rd-fs-lede); color: var(--rd-text); max-width: var(--rd-measure); margin: 0 0 var(--rd-space-3); }
+.rd-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rd-space-2) var(--rd-space-3); margin: 0; color: var(--rd-text-muted); font-size: var(--rd-fs-sm); }
+
+/* Brief: three boxes (question, status, how to read), each with a coloured top rule. */
+.rd-brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--rd-space-2); margin: var(--rd-gap-block) 0; }
+.rd-brief__item { background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); border-top: 3px solid var(--rd-accent); }
+.rd-brief__item:nth-child(2) { border-top-color: var(--rd-cat-5); }
+.rd-brief__item:nth-child(3) { border-top-color: var(--rd-cat-3); }
+.rd-prose .rd-brief__item > :first-child { margin-top: 0; }
+.rd-prose .rd-brief__item p { margin: var(--rd-space-1) 0 0; font-size: var(--rd-fs-base); }
+
+/* Findings: the numbered conclusions, each with its evidence line. */
+.rd-findings { list-style: none; display: grid; gap: var(--rd-space-2); margin: var(--rd-gap-block) 0; padding: 0; }
+.rd-finding { display: grid; grid-template-columns: auto 1fr; gap: var(--rd-space-3); align-items: start; background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); }
+.rd-finding__icon { display: grid; place-items: center; width: 2em; height: 2em; font-size: var(--rd-fs-base); border-radius: var(--rd-radius-sm); background: var(--rd-btn-bg); color: var(--rd-accent); }
+.rd-finding--good .rd-finding__icon { color: var(--rd-good); }
+.rd-finding--warn .rd-finding__icon { color: var(--rd-warn); }
+.rd-finding--bad .rd-finding__icon { color: var(--rd-bad); }
+.rd-prose .rd-finding__title { margin: 0; font-size: var(--rd-fs-base); font-weight: 700; color: var(--rd-text-strong); }
+.rd-finding p { margin: var(--rd-space-1) 0 0; }
+.rd-prose .rd-finding__evidence { margin-top: var(--rd-space-2); font-size: var(--rd-fs-xs); color: var(--rd-text-muted); }
+.rd-finding__evidence .rd-icon { vertical-align: -0.25em; margin-right: 0.25rem; }
+
+/* Comparison tables: reference rows tinted, best values bold, long tables scroll with a sticky header. */
+.rd-table tr.rd-table__ref td { background: color-mix(in oklch, var(--rd-cat-3) 14%, transparent); }
+.rd-table td.rd-best { color: var(--rd-good); font-weight: 700; }
+.rd-table .rd-chip { font-size: var(--rd-fs-xs); }
+.rd-table-wrap--tall { max-height: 70vh; overflow: auto; }
+.rd-table-wrap--tall th { position: sticky; top: 0; z-index: 1; }
+
+/* Figures: axis and annotation text, legend swatches, and a source line under the caption. */
+.rd-figure svg text { fill: var(--rd-text-muted); font-family: var(--rd-font); font-size: var(--rd-fs-sm); }
+.rd-figure svg .rd-annot { fill: var(--rd-text-strong); font-weight: 600; }
+.rd-figure svg .rd-axis { stroke: var(--rd-text-muted); stroke-width: 1; }
+.rd-legend { display: flex; flex-wrap: wrap; gap: var(--rd-space-1) var(--rd-space-4); list-style: none; margin: var(--rd-space-3) 0 0; padding: 0; font-size: var(--rd-fs-sm); color: var(--rd-text-muted); }
+.rd-legend li { display: inline-flex; align-items: center; gap: var(--rd-space-2); }
+.rd-legend__swatch { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--c); }
+.rd-legend__swatch--square { border-radius: 2px; }
+.rd-source { display: flex; align-items: flex-start; gap: 0.4rem; margin: var(--rd-space-2) 0 0; font-size: var(--rd-fs-xs); color: var(--rd-text-muted); }
+.rd-source .rd-icon { margin-top: 0.15em; }
+.rd-figure .rd-source { margin-top: var(--rd-space-2); }
+
+/* Experiment cards: one per run, coloured by status. */
+.rd-run { background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: var(--rd-pad-card); margin: var(--rd-space-3) 0; border-left: 4px solid var(--rd-line); }
+.rd-run--pass { border-left-color: var(--rd-good); }
+.rd-run--fail { border-left-color: var(--rd-bad); }
+.rd-run--running { border-left-color: var(--rd-accent); }
+.rd-run--waiting { border-left-color: var(--rd-warn); }
+.rd-run__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rd-space-2) var(--rd-space-3); }
+.rd-prose .rd-run__title { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: var(--rd-fs-base); font-weight: 700; color: var(--rd-text-strong); overflow-wrap: anywhere; }
+.rd-run__meta { color: var(--rd-text-muted); font-size: var(--rd-fs-xs); }
+.rd-run p { margin: var(--rd-space-2) 0 0; }
+
+/* Folds: collapsible detail under a card-style summary. Native details, no JS. */
+.rd-fold { background: var(--rd-card-bg); border-radius: var(--rd-radius); padding: 0 var(--rd-pad-card); margin: var(--rd-gap-block) 0; }
+.rd-fold > summary { display: flex; align-items: center; gap: var(--rd-space-2); min-height: var(--rd-control-h); padding: var(--rd-space-2) 0; cursor: pointer; font-weight: 700; color: var(--rd-text-strong); list-style: none; }
+.rd-fold > summary::-webkit-details-marker { display: none; }
+.rd-fold > summary::after { content: ""; margin-left: auto; flex: none; width: 0.45em; height: 0.45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.15s ease; }
+.rd-fold[open] > summary::after { transform: rotate(-135deg); }
+.rd-fold > :not(summary):last-child { margin-bottom: var(--rd-space-3); }
+
+/* Definitions: term and meaning in a two-column grid that stacks on phones. */
+.rd-defs { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: var(--rd-space-2) var(--rd-space-5); margin: var(--rd-gap-block) 0; font-size: var(--rd-fs-base); }
+.rd-defs dt { font-weight: 700; color: var(--rd-text-strong); }
+.rd-defs dd { margin: 0; }
+@media (max-width: 480px) {
+	.rd-defs { grid-template-columns: 1fr; gap: var(--rd-space-1); }
+	.rd-defs dd { margin-bottom: var(--rd-space-3); }
+}
+
+/* Icon lists: bullets replaced by an icon. Use --warn for caveats. */
+.rd-icon-list { list-style: none; display: grid; gap: var(--rd-space-2); margin: var(--rd-gap-block) 0; padding: 0; }
+.rd-icon-list li { display: flex; align-items: flex-start; gap: var(--rd-space-2); }
+.rd-icon-list .rd-icon { margin-top: 0.2em; color: var(--rd-accent); }
+.rd-icon-list--warn .rd-icon { color: var(--rd-warn); }
+
+/* Density demo: a scoped wrapper with its own data-density, so two densities can sit side by side. */
+.rd-demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--rd-space-3); margin: var(--rd-gap-block) 0; }
+.rd-demo { padding: var(--rd-pad-card); border-radius: var(--rd-radius); background: var(--rd-page-bg); box-shadow: inset 0 0 0 1px var(--rd-line); font-size: var(--rd-fs-base); line-height: var(--rd-lh); color: var(--rd-text); min-width: 0; }
+.rd-demo > :first-child { margin-top: 0; }
+.rd-demo > :last-child { margin-bottom: 0; }
+.rd-demo .rd-card { padding: var(--rd-pad-card); margin: var(--rd-gap-block) 0; }
+.rd-demo .rd-card h3 { margin: 0 0 var(--rd-space-1); font-size: var(--rd-fs-h3); color: var(--rd-text-strong); }
+.rd-demo .rd-card p { margin: 0; }
+
+@media print {
+	.rd-expnav { display: none; }
+	.rd-findings, .rd-run, .rd-stat, .rd-brief__item { break-inside: avoid; }
+	/* Print every tab, not just the one on screen; the tab bar and "On this page" lists are screen-only. */
+	.rd-tabpanel[hidden] { display: block !important; }
+	.rd-toc { display: none; }
+}
+/* rd-fullscreen: expand a container to the viewport. Real Fullscreen API when available; the
+   .is-expanded overlay is the iOS fallback (no Fullscreen API). Token-compliant; ships in rd.css
+   only (the research.css compatibility alias stays the frozen core). */
+
+.rd-fullscreen { position: relative; }
+
+/* The container is programmatically focused (tabindex=-1) for wheel-only-after-focus. A focus ring
+   around the whole viewport would be noise — the expansion is the feedback — so suppress it. */
+.rd-fullscreen:focus { outline: none; }
+
+/* Overlay fallback: covers the viewport (including the injected navbar, z-index 20) and scrolls.
+   Safe-area insets keep content clear of the notch / home indicator. */
+.rd-fullscreen.is-expanded {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	box-sizing: border-box;
+	overflow: auto;
+	background: var(--rd-page-bg);
+	padding: calc(var(--rd-space-4) + env(safe-area-inset-top)) calc(var(--rd-space-4) + env(safe-area-inset-right)) calc(var(--rd-space-4) + env(safe-area-inset-bottom)) calc(var(--rd-space-4) + env(safe-area-inset-left));
+}
+
+/* Real Fullscreen API: the browser sizes the element; reset the page chrome. */
+.rd-fullscreen:fullscreen,
+.rd-fullscreen:-webkit-full-screen {
+	overflow: auto;
+	background: var(--rd-page-bg);
+	padding: var(--rd-space-4);
+}
+
+/* Toggle button: a small rd-btn carrying a Lucide maximize/minimize icon (swapped by rd.js). */
+[data-rd-fullscreen-toggle] {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rd-space-2);
+	min-height: var(--rd-control-h);
+	padding: 0 var(--rd-space-3);
+	border-radius: var(--rd-radius-sm);
+	background: var(--rd-btn-bg);
+	color: var(--rd-accent-ink);
+	font: 500 var(--rd-fs-sm) var(--rd-font);
+	cursor: pointer;
+}
+[data-rd-fullscreen-toggle]:hover { background: var(--rd-btn-bg-hover); }
+[data-rd-fullscreen-toggle] .rd-icon { width: 1em; height: 1em; }
+
+/* Inside a fullscreen container the toggle floats top-right (the container is position:relative). */
+.rd-fullscreen [data-rd-fullscreen-toggle] {
+	position: absolute;
+	top: var(--rd-space-3);
+	right: var(--rd-space-3);
+	z-index: 1;
+}
+/* rd-buttons: button variants. The default .rd-btn (the secondary action) lives in the frozen
+   core (base.css); these are the emphasis, ghost, compact, icon and disabled states. Every colour
+   is a --rd-* token. Ships in rd.css only (the research.css compatibility alias stays the frozen
+   core). */
+
+/* Primary: the one main action per view. Filled accent, ink the card ground (white in light mode,
+   dark in dark mode) so it stays 4.5:1+ on the accent in both themes. */
+.rd-btn--primary {
+	background: var(--rd-accent);
+	color: var(--rd-on-accent);
+}
+.rd-btn--primary:hover { background: var(--rd-primary); }
+
+/* Ghost: low emphasis, no fill until hover. For secondary actions next to a primary. */
+.rd-btn--ghost {
+	background: transparent;
+	color: var(--rd-accent-ink);
+}
+.rd-btn--ghost:hover { background: var(--rd-btn-bg); }
+
+/* Compact: one step down in size, for dense toolbars. Never below the 24px tap-target floor. */
+.rd-btn--sm {
+	min-height: max(1.5rem, calc(var(--rd-control-h) - 0.25rem));
+	padding: 0 var(--rd-space-2);
+	font-size: var(--rd-fs-xs);
+}
+
+/* Icon-only: square, for toolbar controls (steppers, toggles). */
+.rd-btn--icon {
+	width: var(--rd-control-h);
+	padding: 0;
+	justify-content: center;
+}
+.rd-btn--icon .rd-icon { width: 1em; height: 1em; }
+
+/* Disabled: muted and inert. A native disabled button is already out of the tab order;
+   [aria-disabled] stays focusable but does nothing on click. */
+.rd-btn:disabled,
+.rd-btn[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: default;
+	pointer-events: none;
+}
+/* rd-filter: a chip-styled toggle for filtering a set (facet, status, tag). A real <button> with
+   aria-pressed; the pressed state is filled. Distinct from the passive .rd-chip label (frozen core):
+   this one is interactive. min-height floors at the 24px tap target. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-filter {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rd-space-1);
+	min-height: 1.5rem;
+	padding: var(--rd-pad-chip);
+	border: 1px solid var(--rd-line);
+	border-radius: 999px;
+	background: var(--rd-card-bg);
+	color: var(--rd-text-muted);
+	font: 500 var(--rd-fs-xs) var(--rd-font);
+	cursor: pointer;
+}
+.rd-filter:hover { background: var(--rd-btn-bg); color: var(--rd-text); }
+.rd-filter .rd-icon { width: 1em; height: 1em; }
+
+/* Pressed: filled accent, ink the card ground (white in light, dark in dark) — 4.5:1+ on the accent. */
+.rd-filter[aria-pressed="true"] {
+	background: var(--rd-accent);
+	border-color: var(--rd-accent);
+	color: var(--rd-on-accent);
+}
+.rd-filter[aria-pressed="true"]:hover { background: var(--rd-primary); }
+/* rd-field: a form field — a label, a control (input or select), and an optional hint or error.
+   The control is full-width, token-compliant, and floors at the tap-target height. Ships in rd.css
+   only (the research.css compatibility alias stays the frozen core). */
+
+.rd-field { display: flex; flex-direction: column; gap: var(--rd-space-1); margin: 0; }
+.rd-field__label { font: 500 var(--rd-fs-sm) var(--rd-font); color: var(--rd-text-strong); }
+.rd-field__hint { margin: 0; font-size: var(--rd-fs-xs); color: var(--rd-text-muted); }
+.rd-field__error { margin: 0; font-size: var(--rd-fs-xs); color: var(--rd-bad); }
+
+.rd-input,
+.rd-select {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--rd-control-h);
+	padding: 0 var(--rd-space-3);
+	border: 1px solid var(--rd-line);
+	border-radius: var(--rd-radius-sm);
+	background: var(--rd-card-bg);
+	color: var(--rd-text);
+	font: var(--rd-fs-base) var(--rd-font);
+}
+.rd-input::placeholder { color: var(--rd-text-faint); }
+.rd-input:focus,
+.rd-select:focus { border-color: var(--rd-accent); }
+.rd-input:disabled,
+.rd-select:disabled {
+	background: var(--rd-btn-bg);
+	color: var(--rd-text-muted);
+	cursor: default;
+}
+
+/* Error state: a bad border, paired with an .rd-field__error message. */
+.rd-input[aria-invalid="true"],
+.rd-select[aria-invalid="true"] { border-color: var(--rd-bad); }
+/* rd-choice: a selectable option — a radio (single) or checkbox (multi) row. A <label> wrapping a
+   native input and its text, so the input is associated with its label for free. The native control
+   keeps its shape; accent-color tints it with the design-system accent. min-height floors at the
+   24px tap target. Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rd-space-2);
+	min-height: 1.5rem;
+	padding: var(--rd-space-1) var(--rd-space-2);
+	border-radius: var(--rd-radius-sm);
+	cursor: pointer;
+}
+.rd-choice:hover { background: var(--rd-plain-hover); }
+.rd-choice input {
+	width: 1.5rem;
+	height: 1.5rem;
+	margin: 0;
+	accent-color: var(--rd-accent);
+}
+.rd-choice:has(input:disabled) {
+	color: var(--rd-text-muted);
+	cursor: default;
+}
+/* rd-stepper: a value control — a minus button, a read-only value, and a plus button. The buttons
+   are the compact icon variant (.rd-btn--icon); the value is an aria-live region so a screen reader
+   announces each change. min-height floors at the tap target. Ships in rd.css only (the research.css
+   compatibility alias stays the frozen core). */
+
+.rd-stepper {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rd-space-1);
+}
+.rd-stepper__value {
+	min-width: 2.5ch;
+	text-align: center;
+	font: 500 var(--rd-fs-sm) var(--rd-font);
+	font-variant-numeric: tabular-nums;
+	color: var(--rd-text-strong);
+}
+.rd-stepper:has([disabled]) .rd-stepper__value { color: var(--rd-text-muted); }
+/* rd-chat: a message thread — user and assistant bubbles, and an input row. The user's messages
+   (--me) are right-aligned and filled; the assistant's (--them) are left-aligned on the card ground.
+   The input row reuses .rd-input and .rd-btn. Ships in rd.css only (the research.css compatibility
+   alias stays the frozen core). */
+
+.rd-chat { display: flex; flex-direction: column; gap: var(--rd-space-2); }
+.rd-chat__msg {
+	max-width: 85%;
+	padding: var(--rd-space-2) var(--rd-space-3);
+	border-radius: var(--rd-radius-md);
+	font-size: var(--rd-fs-base);
+	line-height: var(--rd-lh);
+}
+.rd-chat__msg--me {
+	align-self: flex-end;
+	background: var(--rd-accent);
+	color: var(--rd-on-accent);
+}
+.rd-chat__msg--them {
+	align-self: flex-start;
+	background: var(--rd-btn-bg);
+	color: var(--rd-text);
+}
+.rd-chat__input {
+	display: flex;
+	gap: var(--rd-space-2);
+	margin-top: var(--rd-space-1);
+}
+.rd-chat__input .rd-input { flex: 1; }
+/* rd-quiz: a question with selectable options and a feedback line. The options reuse .rd-choice
+   (a labelled native radio), so they stay keyboard-operable and screen-reader-friendly. The
+   feedback line (--good / --bad) announces the result in the design-system's semantic colours.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-quiz { display: flex; flex-direction: column; gap: var(--rd-space-2); }
+.rd-quiz__q {
+	margin: 0;
+	font: 500 var(--rd-fs-base) var(--rd-font);
+	color: var(--rd-text-strong);
+}
+.rd-quiz__opts {
+	display: flex;
+	flex-direction: column;
+	gap: var(--rd-space-1);
+}
+.rd-quiz__feedback {
+	margin: 0;
+	font-size: var(--rd-fs-sm);
+}
+.rd-quiz__feedback--good { color: var(--rd-good); }
+.rd-quiz__feedback--bad { color: var(--rd-bad); }
+/* rd-meter: a progress bar — a track with a fill. The fill width is set inline (style="width: 60%")
+   because it is data-driven; the colours come from the design system. The track is the button
+   ground, the fill is the accent. Ships in rd.css only (the research.css compatibility alias stays
+   the frozen core). */
+
+.rd-meter {
+	display: block;
+	width: 100%;
+	height: 0.5rem;
+	border-radius: 999px;
+	background: var(--rd-btn-bg);
+	overflow: hidden;
+}
+.rd-meter__fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--rd-accent);
+}
+/* Tap targets (T3+): 24px minimum on the tiny inline controls, so they are tappable on phones.
+   Shipped in rd.css only (not the frozen research.css core) — it is a new concern, not part of the
+   original research.css bytes. */
+
+/* Citation links ([n] → #ref-…) are 15px inline anchors; give them a 24px tap target. a[href^="#ref"]
+   covers the bare anchors some pages use (no .rd-cite class). */
+.rd-cite, .rd-ref, a[href^="#ref"] { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+
+/* Footnote and reference links are tiny inline anchors too: the superscript ref ("1", 6x15), the
+   return arrow ("↩", 12x15, a direct child of the footnote li) and the DOI link (144x16). */
+.rd-fn a, .rd-footnotes > li > a, .rd-refs .rd-doi { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; min-width: 24px; }
+
+/* Plain prose links carry no class, so the rules above never reach them; they render ~17px tall.
+   Vertical padding on an inline box grows the tappable rect without touching the line box (no
+   reflow, no wrap change), so a long link still wraps like text. */
+.rd-prose p > a:not([class]) { padding-block: 4px; }
+/* rd-chip status variants: a tinted background + a matching border turn the colour-only
+   --good/--warn/--bad variants (frozen core) into proper status badges. The tint is a light mix
+   of the status colour over the card ground, so a badge reads as "filled with this status" in
+   both themes; the border uses the same colour at higher alpha. A Lucide .rd-icon in the chip
+   inherits the status colour. Two extra states: --running (accent, in progress) and --pending
+   (dashed, muted, not started or unknown). --neutral is deliberately NOT restyled: it is the
+   plain default chip (muted text, no fill), so a page that already uses --neutral renders
+   byte-identical to the frozen core. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-chip--good {
+	background: color-mix(in srgb, var(--rd-good) 12%, var(--rd-card-bg));
+	border: 1px solid color-mix(in srgb, var(--rd-good) 40%, transparent);
+}
+/* Warn and bad text is darkened toward --rd-text-strong so it holds 4.5:1 on the tint (the bare
+   --rd-warn/--rd-bad are too light on a same-hue fill). The mix stays theme-aware: in dark mode
+   --rd-text-strong is near-white, so the ink lightens to match. */
+.rd-chip--warn {
+	color: color-mix(in srgb, var(--rd-warn) 45%, var(--rd-text-strong));
+	background: color-mix(in srgb, var(--rd-warn) 16%, var(--rd-card-bg));
+	border: 1px solid color-mix(in srgb, var(--rd-warn) 55%, transparent);
+}
+.rd-chip--bad {
+	color: color-mix(in srgb, var(--rd-bad) 45%, var(--rd-text-strong));
+	background: color-mix(in srgb, var(--rd-bad) 12%, var(--rd-card-bg));
+	border: 1px solid color-mix(in srgb, var(--rd-bad) 40%, transparent);
+}
+.rd-chip--running {
+	color: var(--rd-accent-ink);
+	background: color-mix(in srgb, var(--rd-accent) 12%, var(--rd-card-bg));
+	border: 1px solid color-mix(in srgb, var(--rd-accent) 45%, transparent);
+}
+.rd-chip--pending {
+	color: var(--rd-text-muted);
+	background: var(--rd-card-bg);
+	border: 1px dashed var(--rd-line);
+}
+/* rd-verdict: the headline conclusion block. A card with a thick left rule and a large h2, for
+   the one-sentence answer a report leads with. Distinct from .rd-callout (thinner rule, smaller,
+   for notes/caveats) and .rd-brief (three fixed columns). --pending uses the warn rule for an
+   open/unsettled conclusion. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-verdict {
+	background: var(--rd-card-bg);
+	border: 1px solid var(--rd-line);
+	border-left: 5px solid var(--rd-accent);
+	border-radius: var(--rd-radius-md);
+	padding: var(--rd-pad-card) var(--rd-space-4);
+	margin: var(--rd-gap-block) 0;
+}
+.rd-verdict--pending { border-left-color: var(--rd-warn); }
+.rd-verdict h2 {
+	font-size: var(--rd-fs-h1);
+	line-height: 1.3;
+	margin: 0 0 var(--rd-space-1);
+}
+.rd-verdict h2::before { content: none; } /* no section accent bar inside the verdict */
+
+/* rd-verdicts: a grid of verdict cards (go / no-go / open / pending), one per decision, coloured
+   by a top rule. Auto-fit so it reflows from a wide dashboard to a phone. The kicker is a small
+   uppercase status line above the card title. Every colour is a --rd-* token. */
+.rd-verdicts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+	gap: var(--rd-space-2);
+	margin: var(--rd-gap-block) 0;
+}
+.rd-verdict-card {
+	background: var(--rd-card-bg);
+	border: 1px solid var(--rd-line);
+	border-top: 4px solid var(--rd-good);
+	border-radius: var(--rd-radius-md);
+	padding: var(--rd-pad-card);
+	min-width: 0;
+}
+.rd-verdict-card--nogo { border-top-color: var(--rd-bad); }
+.rd-verdict-card--open { border-top-color: var(--rd-warn); }
+.rd-verdict-card--pending { border-top-color: var(--rd-line); }
+.rd-verdict-card__kicker {
+	display: flex;
+	align-items: center;
+	gap: var(--rd-space-1);
+	font-size: var(--rd-fs-xs);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--rd-text-muted);
+	font-weight: 600;
+	margin: 0 0 var(--rd-space-1);
+}
+.rd-verdict-card__kicker .rd-icon { width: 1em; height: 1em; }
+.rd-prose .rd-verdict-card h3 {
+	font-size: var(--rd-fs-h3);
+	line-height: 1.3;
+	margin: 0 0 var(--rd-space-1);
+}
+.rd-verdict-card p { margin: 0; font-size: var(--rd-fs-sm); color: var(--rd-text); }
+/* rd-card__sub: a small muted line under a card heading — the "what this card shows" subtitle
+   (e.g. "dev_knee_20261021 · complete · 4 → 512 users"). The frozen core has .rd-card but no
+   subtitle slot; this adds one. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-card__sub {
+	font-size: var(--rd-fs-xs);
+	color: var(--rd-text-muted);
+	margin: var(--rd-space-1) 0 var(--rd-gap-para);
+}
+/* rd-toolbar: a flex row that holds a card's filter controls (selects, .rd-filter chips) and a
+   result count. The frozen core has .rd-filter (a single toggle) but no wrapper row for a group
+   of them. __count is the muted "N of M shown" line. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--rd-space-1) var(--rd-space-2);
+	margin: 0 0 var(--rd-gap-block);
+}
+.rd-toolbar label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rd-space-1);
+	font-size: var(--rd-fs-xs);
+	color: var(--rd-text-muted);
+}
+.rd-toolbar__count {
+	font-size: var(--rd-fs-xs);
+	color: var(--rd-text-muted);
+}
+/* rd-hbar: a labelled horizontal bar row — a label, a track with a fill, and a value. The
+   .rd-meter (frozen core) is a bare bar; this adds the label and value so a row reads as
+   "candidate · [██████████░░] · 1,312". The fill width is set inline (style="width: 60%") because
+   it is data-driven; the track and value come from tokens. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-hbar {
+	display: grid;
+	grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 5.5rem);
+	gap: var(--rd-space-2);
+	align-items: center;
+	font-size: var(--rd-fs-sm);
+	margin: var(--rd-space-1) 0;
+}
+.rd-hbar__label {
+	color: var(--rd-text);
+	overflow-wrap: anywhere;
+}
+.rd-hbar__track {
+	display: block;
+	height: 0.625rem;
+	border-radius: 999px;
+	background: var(--rd-btn-bg);
+	overflow: hidden;
+}
+.rd-hbar__fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--rd-accent);
+}
+.rd-hbar__value {
+	font-variant-numeric: tabular-nums;
+	color: var(--rd-text-muted);
+	text-align: right;
+}
+@media (max-width: 480px) {
+	.rd-hbar { grid-template-columns: minmax(0, 1fr) minmax(0, 4rem); }
+	.rd-hbar__label { grid-column: 1 / -1; }
+}
+/* rd-table row states and the wrapping column. The frozen core has .rd-num (right align),
+   .rd-table__ref (tinted reference row) and hover, but no "selected row" tint, no dimmed
+   "pending" row, and no column that wraps instead of forcing nowrap.
+   - .rd-row--active: the selected/highlighted row (e.g. click a row to highlight that value in
+     every chart). A stronger accent tint than the hover.
+   - .rd-row--pending: a dimmed row for not-yet-run / unknown data.
+   - .rd-wrap: a column that wraps long text (the table's default is nowrap).
+   Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-table tr.rd-row--active td {
+	background: color-mix(in srgb, var(--rd-accent) 14%, transparent);
+}
+.rd-table tr.rd-row--pending td {
+	color: var(--rd-text-muted);
+}
+.rd-table td.rd-wrap,
+.rd-table th.rd-wrap {
+	white-space: normal;
+	min-width: 12.5rem;
+	max-width: 44ch;
+	overflow-wrap: anywhere;
+}
+/* rd-tip: a fixed dark tooltip for chart hover (a <div> the page positions on mousemove). The
+   design system had no tooltip; this ships the style only — the positioning JS stays page-local.
+   It is ink-on-card (the page's text colour on the card ground) so it inverts correctly in both
+   themes. Every colour is a --rd-* token.
+   Ships in rd.css only (the research.css compatibility alias stays the frozen core). */
+
+.rd-tip {
+	position: fixed;
+	z-index: 60;
+	pointer-events: none;
+	max-width: 20rem;
+	padding: var(--rd-space-1) var(--rd-space-2);
+	border-radius: var(--rd-radius-sm);
+	background: var(--rd-text-strong);
+	color: var(--rd-on-accent);
+	font-size: var(--rd-fs-xs);
+	line-height: 1.4;
+	white-space: pre-line;
+}
+
+/* ======================================================================
+   rd-doc: the Doc design. A full-height document shell: a left sidebar (the document's brand and its page list), one
+   centred column (a sticky bar with the page title, then the page), and a right rail ("On this page"). It is the second
+   design for the same content: the Card design (rd-tabbed) and this one render the same fragment body (tabs are
+   <section data-rd-tab>, sections are <h2 id>). Ported from the SDLC document shell; colours only from --rd-* tokens.
+
+   Host: --rd-host-top is how much host chrome sticks above the document. 0 by default (a self-contained page);
+   <html data-rd-host="site"> sets it to the site navbar card plus its breadcrumb band. Every sticky or fixed part of the
+   shell sits under it, so the shell never covers the host's navbar.
+
+   Layout: the column is always centred in the window and the same width on every page (73rem, the navbar card's width).
+   The two side tracks are equal, so hiding a sidebar never moves the content. From 92rem both sidebars dock beside the
+   column; below that they are drawers over it, opened from the bar. The document scrolls (no inner scroll panes), so
+   anchors, find-in-page and the footer behave as on any page.
+
+   The final layout is the HTML: the shell ships the grid, the shown page's bar head, section nav, rail and pager, with
+   the other pages and sections hidden. A ?tab= / # deep link is picked before first paint by a synchronous head snippet
+   that only sets html[data-rd-tab] / html[data-rd-sub]; the shell's generated <style data-rd-doc> reads those
+   attributes. doc.js keeps the behaviour (routing, drawers, search, scroll-spy, section switching) and clears both
+   attributes once the DOM state matches. Without JS, from 92rem the page shows its final layout; below that the page
+   list heads the document as real links (the drawers cannot open).
+   ====================================================================== */
+:root {
+	--rd-host-top: 0px;
+	--rd-doc-side: 16rem; /* page list; the side tracks are at least this wide */
+	--rd-doc-rail: 15rem; /* on this page */
+	--rd-doc-col: var(--rd-navbar-width); /* the column, padding included: as wide as the navbar card */
+	--rd-doc-min: 60rem; /* the narrowest the column gets with both sidebars docked: 60 + 2 x 16 = the 92rem breakpoint */
+	--rd-doc-pad: 2.5rem; /* the column's inline padding */
+	--rd-doc-bar-h: 3.5rem; /* the sticky bar's height; doc.js keeps it exact */
+}
+[data-rd-host="site"] { --rd-host-top: calc(var(--rd-navbar-h) + var(--rd-crumb-h)); }
+/* Without JS the host's navbar card is not mounted (its script does not run), so the in-flow space it would
+   occupy is missing and the sticky parts (the breadcrumb band, the bar) clamp down over the column. Reserve the
+   navbar's height on the document so the no-JS layout matches the settled one. */
+html:not(.js)[data-rd-host="site"] .rd-doc { margin-top: var(--rd-navbar-h); }
+html:has(.rd-doc) { scroll-padding-top: calc(var(--rd-host-top) + var(--rd-doc-bar-h) + var(--rd-space-4)); }
+html:has(.rd-doc) .rd-prose [id] { scroll-margin-top: calc(var(--rd-host-top) + var(--rd-doc-bar-h) + var(--rd-space-4)); }
+html:has(.rd-doc) { --rd-footer-width: var(--rd-navbar-width); } /* the injected license card lines up with the column */
+/* The host's chrome around the document follows the column: the breadcrumb trail (site: the band under the navbar) and
+   the comments section (site: under the document) take the column's width and inline padding, so they start and end on
+   its text edges. From 92rem the column shrinks between the docked sidebars, so they follow the same clamp. */
+html:has(.rd-doc) :is(.rd-crumb-band .rd-breadcrumb, .rd-comments) { max-width: var(--rd-doc-col); padding-inline: var(--rd-doc-pad); margin-inline: auto; }
+@media (min-width: 92rem) {
+	html:has(.rd-doc) :is(.rd-crumb-band .rd-breadcrumb, .rd-comments) { max-width: min(var(--rd-doc-col), max(var(--rd-doc-min), 100% - 2 * var(--rd-doc-side))); }
+}
+
+/* ---- The frame: the column centred in the window; each sidebar in its own equal track, against the column. ---- */
+.rd-doc {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, var(--rd-doc-col)) minmax(0, 1fr);
+	align-items: start;
+	min-height: calc(100dvh - var(--rd-host-top));
+}
+.rd-doc__main {
+	--rd-card-bg: var(--rd-surface-inset); /* nested cards on the white column use the inset tone, as on the Card design */
+	box-sizing: border-box;
+	min-width: 0;
+	grid-column: 2;
+	grid-row: 1;
+	min-height: calc(100dvh - var(--rd-host-top));
+	background: var(--rd-surface);
+	box-shadow: 0 0 0 1px var(--rd-line-soft);
+}
+
+/* ---- Sidebars: docked from 92rem; drawers (the bar's toggles) below. ---- */
+.rd-doc__side, .rd-doc__rail {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	position: fixed;
+	top: var(--rd-host-top);
+	bottom: 0;
+	z-index: 20;
+	width: min(18rem, 86vw);
+	max-width: none;
+	margin: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var(--rd-page-bg);
+	box-shadow: 0 0 0 1px var(--rd-line), 0 24px 64px -24px rgb(0 0 0 / 0.45);
+	visibility: hidden;
+	transition: transform 0.2s ease, visibility 0.2s;
+	scrollbar-width: thin;
+	scrollbar-color: var(--rd-text-faint) transparent;
+}
+.rd-doc__side { left: 0; gap: var(--rd-space-5); padding: var(--rd-space-4) var(--rd-space-3); transform: translateX(-102%); }
+.rd-doc__rail { right: 0; padding: var(--rd-space-4) var(--rd-space-3) var(--rd-space-4) var(--rd-space-4); transform: translateX(102%); }
+.rd-doc[data-nav="drawer"] .rd-doc__side, .rd-doc[data-toc="drawer"] .rd-doc__rail { transform: none; visibility: visible; }
+.rd-doc__scrim { display: block; position: fixed; inset: var(--rd-host-top) 0 0 0; z-index: 15; background: rgb(0 0 0 / 0.35); }
+.rd-doc__scrim[hidden] { display: none; }
+@media (min-width: 92rem) {
+	.rd-doc { grid-template-columns: minmax(var(--rd-doc-side), 1fr) minmax(var(--rd-doc-min), var(--rd-doc-col)) minmax(var(--rd-doc-side), 1fr); }
+	.rd-doc__side, .rd-doc__rail { position: sticky; top: var(--rd-host-top); bottom: auto; grid-row: 1; height: calc(100dvh - var(--rd-host-top)); transform: none; visibility: visible; box-shadow: none; transition: none; }
+	.rd-doc__side { grid-column: 1; justify-self: end; width: var(--rd-doc-side); }
+	.rd-doc__rail { grid-column: 3; justify-self: start; width: var(--rd-doc-rail); }
+	.rd-doc[data-nav="closed"] .rd-doc__side, .rd-doc[data-toc="closed"] .rd-doc__rail { display: none; }
+	.rd-doc__rail.is-empty > * { visibility: hidden; } /* a docked rail with nothing to list stays as quiet space */
+}
+/* Without JS, below 92rem: the sidebars cannot be drawers, so the page list heads the document as real links and the
+   rail drops. From 92rem the page already shows its final layout (docked sidebars, the shown page and section). */
+@media (max-width: 91.98rem) {
+	html:not(.js) .rd-doc { display: block; }
+	html:not(.js) .rd-doc__side { position: static; display: block; visibility: visible; transform: none; width: auto; max-width: var(--rd-doc-col); margin: 0 auto; padding: var(--rd-space-6) var(--rd-doc-pad) 0; background: var(--rd-surface); box-shadow: none; }
+	html:not(.js) .rd-doc__rail { display: none; }
+	html:not(.js) .rd-doc__brand { display: none; } /* the intro carries the title; the page list stays as links */
+	html:not(.js) .rd-doc__nav { display: flex; flex-wrap: wrap; gap: var(--rd-space-1) var(--rd-space-6); }
+}
+
+/* ---- Brand and page list ---- */
+.rd-doc__brand { display: grid; gap: var(--rd-space-2); padding: 0 0.625rem; }
+.rd-doc__kind { font-size: var(--rd-fs-xs); font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--rd-text-muted); text-decoration: none; }
+.rd-doc__kind:hover { color: var(--rd-accent-ink); }
+.rd-doc__title { margin: 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; color: var(--rd-text-strong); }
+.rd-doc__brand .rd-stamp { display: grid; font-size: var(--rd-fs-xs); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--rd-text-muted); }
+.rd-doc__brand p { margin: 0; font-size: var(--rd-fs-sm); line-height: 1.45; color: var(--rd-text-muted); }
+.rd-doc__nav { display: grid; gap: var(--rd-space-4); }
+.rd-doc__group { display: grid; gap: 1px; }
+.rd-doc__label { margin: 0 0 0.375rem; padding: 0 0.625rem; font-size: var(--rd-fs-xs); line-height: 1.5; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--rd-text-muted); }
+.rd-doc__nav a { display: flex; align-items: center; gap: 0.625rem; min-height: 2rem; padding: 0 0.625rem; border-radius: var(--rd-radius-sm); font-size: 0.875rem; line-height: 1.3; color: var(--rd-text); text-decoration: none; }
+.rd-doc__nav a .rd-icon { flex: none; width: 1rem; height: 1rem; color: var(--rd-text-muted); }
+.rd-doc__nav a:hover { background: var(--rd-plain-hover); color: var(--rd-text-strong); }
+.rd-doc__nav a[aria-selected="true"] { background: var(--rd-surface); color: var(--rd-accent-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--rd-line-soft); }
+.rd-doc__nav a[aria-selected="true"] .rd-icon { color: inherit; }
+
+/* ---- The bar: sidebar toggle, page title and subtitle, search, rail toggle; under them the page's sections ---- */
+.rd-doc__bar { display: block; position: sticky; top: var(--rd-host-top); z-index: 5; background: var(--rd-surface); border-bottom: 1px solid var(--rd-line); }
+.rd-doc__row { display: flex; align-items: center; gap: var(--rd-space-1); box-sizing: border-box; min-height: 3.5rem; padding: var(--rd-space-2) var(--rd-doc-pad); }
+.rd-doc__bar:has(.rd-doc__subnav:not([hidden])) .rd-doc__row { padding-bottom: 0; }
+/* The sections: a tab row, one line that scrolls sideways when it must; the shown one is underlined. One group per
+   page (its <h2> sections); the shown page's group is unhidden. */
+.rd-doc__subnav { display: flex; flex-wrap: nowrap; gap: var(--rd-space-6); margin-bottom: -1px; padding: 0 var(--rd-doc-pad); overflow-x: auto; scrollbar-width: none; }
+.rd-doc__subnav[hidden] { display: none; }
+.rd-doc__subnav > div { display: contents; }
+.rd-doc__subnav > div[hidden] { display: none; }
+.rd-doc__subnav::-webkit-scrollbar { display: none; }
+.rd-doc__subnav a { flex: none; display: inline-flex; align-items: center; min-height: 2.5rem; font-size: 0.875rem; font-weight: 500; color: var(--rd-text-muted); white-space: nowrap; text-decoration: none; }
+.rd-doc__subnav a:hover { color: var(--rd-text-strong); }
+.rd-doc__subnav a[aria-current] { color: var(--rd-accent-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--rd-primary); }
+.rd-doc__subnav a:focus-visible { outline: 2px solid var(--rd-accent-ink); outline-offset: -2px; }
+/* Sections not shown, and a shown section's own heading (its tab in the bar says it), which stays for screen readers. */
+.rd-doc [data-rd-off] { display: none !important; }
+.rd-doc [data-doc-subbed] .rd-tabsec > .rd-section__head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Nothing to list in the shown section: no rail toggle (a docked rail stays as quiet space). */
+.rd-doc[data-rail-empty] [data-rd-doc-toggle="toc"] { visibility: hidden; }
+.rd-doc__head { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--rd-space-3); }
+.rd-doc__head[hidden] { display: none; }
+.rd-doc__head h2 { margin: 0; padding: 0; font-size: 1.375rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.012em; color: var(--rd-text-strong); }
+.rd-doc__head h2::before { content: none; }
+.rd-doc__head p { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--rd-text-muted); }
+.rd-doc__btn { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: var(--rd-radius-sm); background: transparent; color: var(--rd-text-muted); cursor: pointer; }
+.rd-doc__btn .rd-icon { width: 1.125rem; height: 1.125rem; }
+.rd-doc__btn:hover { background: var(--rd-plain-hover); color: var(--rd-text-strong); }
+.rd-doc__btn:first-child { margin-left: -0.375rem; }
+.rd-doc__btn:last-child { margin-right: -0.375rem; }
+
+/* ---- Intro: the document's cover (eyebrow, the page's one h1 with its stamp, lede), on the first page only. Other pages
+   start at their content: the bar names the page and the sidebar names the document. ---- */
+.rd-doc__intro { padding: var(--rd-space-6) var(--rd-doc-pad) 0; }
+.rd-doc__intro h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; letter-spacing: -0.015em; color: var(--rd-text-strong); }
+.rd-doc__intro .rd-hero__lede { max-width: var(--rd-measure, 50rem); margin: var(--rd-space-3) 0 0; color: var(--rd-text-muted); }
+.rd-doc:not([data-first]) .rd-doc__intro { display: none; }
+
+/* ---- Pages: reading sizes, every block as wide as the column, prose stopped at the measure. ---- */
+/* break-word: a long unbroken word (a bare URL in a source list) wraps instead of pushing the page sideways at 375px;
+   unlike anywhere it does not change table cells' minimum widths. */
+.rd-doc__panels { --rd-measure: 50rem; overflow-wrap: break-word; }
+.rd-doc .rd-tabpanel { box-sizing: border-box; min-width: 0; padding: var(--rd-space-6) var(--rd-doc-pad) var(--rd-gap-section); outline: 0; }
+.rd-doc .rd-with-toc:not([hidden]) { display: block; } /* the Card design's panel grid has no rail column here: the rail is the right sidebar */
+.rd-doc .rd-tabpanel > .rd-toc { display: none; }
+.rd-doc .rd-tabpanel > :first-child, .rd-doc .rd-tabpanel > :first-child > :first-child { margin-top: 0; }
+/* A section heading's top margin separates it from the section before; a page's first section has none to separate from
+   (whatever precedes it, such as a row of chips, keeps only the body's row gap). */
+.rd-doc .rd-tab__body > .rd-tabsec:first-of-type > .rd-section__head:first-child { margin-top: 0; }
+/* Between sections: the template's rhythm (about 44px above a heading, the body's row gap included), not the Card
+   design's gap-section, which at this reading size left 85px. */
+.rd-doc .rd-tab__body > .rd-tabsec:not(:first-of-type) > .rd-section__head:first-child { margin-top: var(--rd-space-4); }
+@media (prefers-reduced-motion: no-preference) {
+	.rd-doc .rd-tabpanel.is-in { animation: rd-doc-in 0.16s ease-out; }
+	@keyframes rd-doc-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+
+/* ---- On this page: flat and small, a vertical echo of the selected page. One list per page per section; the shown
+   one is unhidden. ---- */
+.rd-doc__rail-label { margin: 0.375rem 0 0.625rem; padding: 0 0.75rem; font-size: var(--rd-fs-xs); line-height: 1.5; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--rd-text-muted); }
+.rd-doc__rail ol { list-style: none; margin: 0; padding: 0; border-inline-start: 1px solid var(--rd-line); }
+.rd-doc__rail ol[hidden] { display: none; }
+.rd-doc__rail li { margin: 0; min-width: 0; }
+.rd-doc__rail li.is-l3 a { padding-left: 1.5rem; }
+.rd-doc__rail a { display: block; margin-inline-start: -1px; padding: 0.3125rem 0.75rem; font-size: 0.8125rem; line-height: 1.4; color: var(--rd-text-muted); text-decoration: none; overflow-wrap: anywhere; }
+.rd-doc__rail a:hover { color: var(--rd-text-strong); }
+.rd-doc__rail a[aria-current] { color: var(--rd-accent-ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--rd-primary); }
+.rd-doc__rail-empty { margin: 0; padding: 0 0.75rem; font-size: 0.8125rem; color: var(--rd-text-muted); }
+.rd-doc__rail-empty[hidden] { display: none; }
+
+/* ---- Pager and back to top. One link pair per page (its first stop); the shown page's pair is unhidden. ---- */
+.rd-doc__pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rd-space-3); margin: 0 var(--rd-doc-pad); padding-top: var(--rd-space-6); border-top: 1px solid var(--rd-line); }
+.rd-doc__pager[hidden] { display: none; }
+.rd-doc__pager > div { display: contents; }
+.rd-doc__pager > div[hidden] { display: none; }
+.rd-doc__pager a { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; padding: var(--rd-space-3) var(--rd-space-4); border: 1px solid var(--rd-line); border-radius: var(--rd-radius-md); color: inherit; text-decoration: none; }
+.rd-doc__pager a:hover { border-color: var(--rd-primary); background: var(--rd-plain-hover); }
+.rd-doc__pager-next { grid-column: 2; align-items: flex-end; text-align: right; }
+.rd-doc__pager-dir { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; color: var(--rd-text-muted); }
+.rd-doc__pager-dir .rd-icon { width: 0.875rem; height: 0.875rem; }
+.rd-doc__pager-title { font-size: 0.875rem; font-weight: 600; color: var(--rd-text-strong); }
+.rd-doc__totop { display: inline-flex; align-items: center; gap: 0.375rem; margin: var(--rd-space-4) var(--rd-doc-pad) var(--rd-gap-section); padding: var(--rd-space-1) 0; border: 0; background: none; color: var(--rd-text-muted); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.rd-doc__totop:hover { color: var(--rd-accent-ink); }
+.rd-doc__totop .rd-icon { width: 0.875rem; height: 0.875rem; }
+
+/* ---- Search: every section of every page, in a dialog ---- */
+.rd-doc__search { width: min(38rem, calc(100vw - 2rem)); max-height: min(32rem, calc(100vh - 6rem)); margin: calc(var(--rd-host-top) + 1rem) auto auto; padding: 0; border: 0; border-radius: var(--rd-radius); background: var(--rd-surface); color: var(--rd-text); box-shadow: 0 0 0 1px var(--rd-line), 0 24px 64px -24px rgb(0 0 0 / 0.45); overflow: hidden; }
+.rd-doc__search::backdrop { background: rgb(0 0 0 / 0.35); }
+.rd-doc__search-panel { display: flex; flex-direction: column; max-height: min(32rem, calc(100vh - 6rem)); }
+.rd-doc__search-box { display: flex; align-items: center; gap: 0.625rem; flex: none; height: 3.25rem; padding: 0 var(--rd-space-4); border-bottom: 1px solid var(--rd-line); color: var(--rd-text-muted); }
+.rd-doc__search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--rd-text-strong); font: inherit; font-size: 1rem; }
+.rd-doc__search kbd { font: 600 var(--rd-fs-xs) / 1 var(--rd-font); padding: 0.25rem 0.375rem; border: 1px solid var(--rd-line); border-radius: 0.25rem; color: var(--rd-text-muted); }
+.rd-doc__search-results { list-style: none; margin: 0; padding: 0.375rem; overflow-y: auto; }
+.rd-doc__search-results:empty { display: none; }
+.rd-doc__search-results a { display: grid; gap: 0.125rem; padding: var(--rd-space-2) var(--rd-space-3); border-radius: var(--rd-radius-sm); color: inherit; text-decoration: none; }
+.rd-doc__search-results a[aria-selected="true"] { background: var(--rd-plain-hover); }
+.rd-doc__search-path { font-size: var(--rd-fs-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rd-text-muted); }
+.rd-doc__search-title { font-size: 0.875rem; font-weight: 600; color: var(--rd-text-strong); }
+.rd-doc__search-snip { font-size: 0.8125rem; color: var(--rd-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-doc__search mark { background: var(--rd-toc-badge-bg); color: inherit; border-radius: 0.125rem; }
+.rd-doc__search-hint { margin: 0; padding: var(--rd-space-4); font-size: 0.8125rem; color: var(--rd-text-muted); }
+.rd-doc__search-hint[hidden] { display: none; }
+
+/* ---- Focus, small screens, print ---- */
+.rd-doc__btn:focus-visible, .rd-doc__nav a:focus-visible, .rd-doc__rail a:focus-visible, .rd-doc__pager a:focus-visible, .rd-doc__totop:focus-visible, .rd-doc__search-results a:focus-visible, .rd-doc__kind:focus-visible { outline: 2px solid var(--rd-accent-ink); outline-offset: 1px; }
+@media (max-width: 48rem) {
+	:root { --rd-doc-pad: var(--rd-pad-surface); }
+	.rd-doc__head p { display: none; }
+	.rd-doc__pager { grid-template-columns: minmax(0, 1fr); }
+	.rd-doc__pager-next { grid-column: 1; }
+}
+@media print {
+	.rd-doc__side, .rd-doc__bar, .rd-doc__rail, .rd-doc__scrim, .rd-doc__pager, .rd-doc__totop { display: none !important; }
+	.rd-doc, .rd-doc__main { display: block !important; min-height: 0 !important; box-shadow: none !important; }
+	.rd-doc__intro { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; }
+	.rd-doc [data-rd-off] { display: block !important; } /* the bar hides the other sections; print keeps them */
+}

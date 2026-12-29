@@ -1,0 +1,28 @@
+name: PR text
+
+# The leak rules over a pull request's title and description, which no file check reads. Its own workflow,
+# because presubmit does not rerun on a description edit. Both are untrusted and public: the script reads
+# them from the event file, so they never reach a shell, and no `env:` value prints them into this log.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pr-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: leak rules on title and description
+        run: node scripts/check-public-leaks.mjs --pr-text
