@@ -103,9 +103,9 @@ export const licenseConfig: LicenseConfig = {
 export const commentConfig: CommentConfig = {
 	enable: true,
 	repo: "ningsuhen/ningsuhen.github.io",
-	repoId: "MDEwOlJlcG9zaXRvcnkxODI0NTQzMw==",
+	repoId: "R_kgDOWnDdYA",
 	category: "Announcements",
-	categoryId: "DIC_kwDOARZnOc4DJh9t",
+	categoryId: "DIC_kwDOWnDdYM4DOtjl",
 };
 
 export const expressiveCodeConfig: ExpressiveCodeConfig = {
