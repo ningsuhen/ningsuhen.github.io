@@ -54,6 +54,41 @@ added_text() {
 	LC_ALL=C tr -d '\000' | LC_ALL=C sed -n 's/^+//p'
 }
 
+# scan_range [--never-empty] <before> <after> [<published>...]: the git log revisions a push adds.
+# An all-zero <before> creates the branch: all of <after> except what <published> already reaches.
+# <published> names commits already out: a ref (the CI job) or --remotes=<name> (pre-push). Ordinary pushes ignore it.
+# --never-empty (the CI job): when <before> is all zeros and the range comes up empty, scan all of
+# <after>, so a branch that adds nothing over the default branch (or is it) still reads its history.
+scan_range() {
+	never_empty=
+	if [ "$1" = --never-empty ]; then
+		never_empty=1
+		shift
+	fi
+	before=$1
+	after=$2
+	shift 2
+	published=$*
+	zero=0000000000000000000000000000000000000000
+
+	if [ "$before" != "$zero" ]; then
+		printf '%s..%s' "$before" "$after"
+		return 0
+	fi
+	if [ -n "$published" ]; then
+		if [ -n "$never_empty" ]; then
+			# A rev-list error (bad <published>) also yields nothing: fall back to all of <after>.
+			if [ -z "$(git rev-list -n 1 "$after" --not $published 2>/dev/null)" ]; then
+				printf '%s' "$after"
+				return 0
+			fi
+		fi
+		printf '%s --not %s' "$after" "$published"
+		return 0
+	fi
+	printf '%s' "$after"
+}
+
 # scan_patch <diff|log> [args...]: scan what that patch adds, with every file shown as text. gitleaks' own
 # git mode never sees files git calls binary (a NUL byte, UTF-16, or marked -diff). Fails closed.
 # A subshell, so the traps that remove the temp file stay local.

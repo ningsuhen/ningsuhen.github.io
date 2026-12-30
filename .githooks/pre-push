@@ -17,16 +17,12 @@ printf '%s\n' "$input" | while read -r local_ref local_sha remote_ref remote_sha
 	fi
 	[ -z "$local_sha" ] && continue
 	[ "$local_sha" = "$zero" ] && continue # branch deletion
-	if [ "$remote_sha" = "$zero" ]; then
-		# New branch: skip only commits already on the push destination; if it can't be identified,
-		# scan the full history rather than trusting unrelated remotes.
-		if [ -n "$remote_name" ] && git remote get-url "$remote_name" >/dev/null 2>&1; then
-			range="$local_sha --not --remotes=$remote_name"
-		else
-			range="$local_sha"
-		fi
+	# New branch: skip only commits already on the push destination; if it can't be identified,
+	# scan the full history rather than trusting unrelated remotes.
+	if [ "$remote_sha" = "$zero" ] && [ -n "$remote_name" ] && git remote get-url "$remote_name" >/dev/null 2>&1; then
+		range=$(scan_range "$remote_sha" "$local_sha" "--remotes=$remote_name")
 	else
-		range="$remote_sha..$local_sha"
+		range=$(scan_range "$remote_sha" "$local_sha")
 	fi
 	# --diff-merges: include merge-commit patches (git omits them by default).
 	# --text and scan_patch: also read the files git calls binary.
