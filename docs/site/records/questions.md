@@ -113,6 +113,18 @@ category: "release"
 answer: "Drop it: leave history as it is (Recommended)"
 ```
 
+## Q-13 css-what 8.1.0 is ESM-only; css-select 4.3.0 (CommonJS, needs css-what 6.x) and 6.0.0 (needs 7.x) cannot take it, so overriding breaks the build paths W-53 lists (astro-icon cheerio, cssnano svgo, astro svgo). css-select 7.0.0 accepts css-what 8 but no svgo release uses it yet. W-53 already decided these advisories are accepted, not patched, and its revisit conditions are unmet. Close W-83 as confirmed-W-53, or is bumping astro/svgo wanted (owner call)?
+
+```yaml
+state: "answered"
+options: ["Keep it held", "Proceed as planned", "Revise the approach"]
+blocks: ["W-83"]
+category: "hold"
+answer: "re-readied by a lead's needs any"
+```
+
+css-what 8.1.0 is ESM-only; css-select 4.3.0 (CommonJS, needs css-what 6.x) and 6.0.0 (needs 7.x) cannot take it, so overriding breaks the build paths W-53 lists (astro-icon cheerio, cssnano svgo, astro svgo). css-select 7.0.0 accepts css-what 8 but no svgo release uses it yet. W-53 already decided these advisories are accepted, not patched, and its revisit conditions are unmet. Close W-83 as confirmed-W-53, or is bumping astro/svgo wanted (owner call)?
+
 ## Q-14 Three things you said yes to are still not done: email privacy (Q-6), deleting the old versions of five PR descriptions (Q-7) and the repository settings (Q-9, W-59). They need your own hand or your typed word: account access, and a deletion that cannot be undone. Finished fixes wait to be merged until the email box is on. How do you want them done?
 
 ```yaml
@@ -124,3 +136,20 @@ answer: "I will type yes in the site lead's pane and the lead does them in my si
 ```
 
 Filed at runtime by claude/integration-e9cd-pane-15030 on 2026-12-25; not in the record yet.
+
+## Q-15 Tonight: three things you already chose still wait only on your typed yes in the site lead's pane (Q-14). (1) Turn on Keep my email addresses private on your GitHub account. (2) Permanently delete the old versions of the descriptions on pull requests 62, 73, 76, 79 and 85; this cannot be undone. (3) On the site repository, turn on Enforce HTTPS, secret scanning and push protection, make the Actions token read-only and stop Actions approving pull requests. A merge at 15:12 today wrote your personal address into public history again. A click here approves nothing by itself. Which will you do?
+
+```yaml
+state: "answered"
+options: ["All three: I will type yes in the site lead's pane, saying I know the old versions cannot be recovered (Recommended)", "Only the email box for now: I will type yes for that one", "I will do them myself on GitHub", "Leave all three for now"]
+category: "credentials"
+answer: "All three: I will type yes in the site lead's pane, saying I know the old versions cannot be recovered (Recommended)"
+```
+
+## Q-20 Comments and Pages CMS need the giscus and Pages CMS apps allowed on the site's recreated repository, which only you can do on GitHub. Turn them back on?
+
+```yaml
+options: ["Yes, I will allow both apps on GitHub (Recommended)", "Comments only", "Leave both off"]
+recommended: "Yes, I will allow both apps on GitHub (Recommended)"
+category: "credentials"
+```

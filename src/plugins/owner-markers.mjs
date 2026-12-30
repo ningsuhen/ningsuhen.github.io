@@ -23,7 +23,7 @@
  * `remarkOwnerMarkers` (a guard for any marker left as raw HTML) keep them out of the tree (so no HTML,
  * excerpt, reading time or search index), the RSS feed strips them from the raw body (`stripOwnerMarkers`),
  * and `pnpm check:markers` fails if any marker text shows up in dist/. The editor reads them from
- * the Markdown source it already fetches (see CLAUDE.md, "Owner markers").
+ * the Markdown source it already fetches (see agent-docs/posts.md, "Owner markers").
  */
 
 export const MARKER_TYPES = /** @type {const} */ ([

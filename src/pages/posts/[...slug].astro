@@ -50,7 +50,8 @@ const breadcrumb = [
 ];
 
 // In-place editor contract: which file and blob this page was built from (src/plugins/remark-source-map.mjs).
-const editSource = remarkPluginFrontmatter.editSource
+// A public-output build (PUBLIC_OUTPUT=true) carries no such contract; the default build is unchanged.
+const editSource = !import.meta.env.PUBLIC_OUTPUT && remarkPluginFrontmatter.editSource
 	? JSON.stringify({ v: 1, ...sourceRepo, ...remarkPluginFrontmatter.editSource })
 	: null;
 
