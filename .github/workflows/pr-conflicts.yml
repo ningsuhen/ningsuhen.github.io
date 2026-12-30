@@ -6,7 +6,8 @@ name: PR conflicts
 # script only calls the GitHub API. PR runs use pull_request, not
 # pull_request_target: every pull_request_target run ended in startup_failure
 # (every one since 2026-12-05; W-60). A fork PR's read-only token cannot label,
-# so the 30-minute schedule sweeps those.
+# so a daily schedule sweeps those. Daily is enough: pushes and PR events sweep
+# too, and GitHub ran the earlier 30-minute cron only every few hours.
 
 on:
   push:
@@ -15,7 +16,7 @@ on:
     types: [opened, reopened, synchronize]
   workflow_dispatch:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read

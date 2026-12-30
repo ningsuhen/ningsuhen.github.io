@@ -17,7 +17,7 @@ The site is static: once deployed, nothing runs but GitHub Pages serving files. 
 | Deploy | push to `master` | builds the site and publishes it |
 | Visual baseline | push to `master` | refreshes the screenshots `check:visual` compares against |
 | External link check | Sundays | probes every external link; opens or updates one issue, "Broken external links" |
-| PR conflicts | every 30 minutes | labels and comments on a PR that conflicts with `master` |
+| PR conflicts | PR and `master` pushes, and daily | labels and comments on a PR that conflicts with `master` |
 
 ### What the owner controls
 
@@ -37,7 +37,7 @@ All work lands on `integration`; the only PR is `integration` into `master` (D-5
 | Deploy red on `master` | the build or the Pages upload failed | the last good deploy stays live; fix forward, or revert the commit through a PR |
 | "Broken external links" issue opened | a link answered an error in the weekly sweep | confirm it by hand first (W-55: the sweep raises false alarms), then repoint the link; an endpoint that is gone for good goes on the retired list in `scripts/check-external-links.mjs`, so the PR gate refuses it from then on (W-54) |
 | A leak is found in a published page | private text reached `master` | remove it and deploy; a leak that stays in history goes to the owner (Q-3), never a rewrite without a yes |
-| PR conflicts shows a startup failure | the run triggered by a PR event did not start | the 30-minute run does the work (W-60) |
+| PR conflicts shows a startup failure | the run triggered by a PR event did not start | the next push to `master` or the daily run does the work (W-60) |
 
 Rollback is a revert: revert the merge on `master` through a PR, and Deploy publishes the previous content, as #276 did for #274.
 
