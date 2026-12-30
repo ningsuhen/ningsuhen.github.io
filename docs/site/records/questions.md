@@ -149,7 +149,12 @@ answer: "All three: I will type yes in the site lead's pane, saying I know the o
 ## Q-20 Comments and Pages CMS need the giscus and Pages CMS apps allowed on the site's recreated repository, which only you can do on GitHub. Turn them back on?
 
 ```yaml
+state: "answered"
 options: ["Yes, I will allow both apps on GitHub (Recommended)", "Comments only", "Leave both off"]
 recommended: "Yes, I will allow both apps on GitHub (Recommended)"
 category: "credentials"
+answer: "Yes, I will allow both apps on GitHub (Recommended)"
+answered_via: "page"
+answered_at: "2026-12-30T00:17:42Z"
+answered_by: "owner"
 ```
