@@ -1,0 +1,12 @@
+{
+	"contract": 1,
+	"kind": "research",
+	"slug": "spark-x2-6-4b",
+	"title": "Small Models for Brev's Generative Tier",
+	"created": "2026-10-27",
+	"updated": "2026-10-30",
+	"summary": "We ran four small models (1.7B–4B) against Brev's generative tier on the same 1,960-row classification arm. The 4B models tie at ~84%; the 1.7B LFM3 collapses to 12%. The current 4B tiers stay.",
+	"eyebrow": "Brev research · generative tier · small-model comparison",
+	"width": "wide",
+	"layout": "tabbed"
+}

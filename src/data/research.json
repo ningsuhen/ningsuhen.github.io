@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "title": "LPM: typed model calls on the GPU",
+      "summary": "What the LPM engine has shipped and measured: GPU decode on Metal and Chrome, a single-file artifact with the weights inside, typed decisions, and the experiments that kept or killed each idea, including E11's escalation tiers and memory loop.",
+      "href": "/research/lpm-research/",
+      "post": "/posts/lpm-research/",
+      "started": "2026-11-14",
+      "updated": "2026-11-14",
+      "status": "Draft",
+      "tags": [
+        "Research"
+      ]
+    },
+    {
+      "title": "Small Models for Brev's Generative Tier",
+      "summary": "We ran four small models (1.7B–4B) against Brev's generative tier on the same 1,960-row classification arm. The 4B models tie at ~84%; the 1.7B LFM3 collapses to 12%. The current 4B tiers stay.",
+      "href": "/research/spark-x2-6-4b/",
+      "post": "/posts/spark-x2-6-4b/",
+      "started": "2026-10-27",
+      "updated": "2026-10-30",
+      "status": "Live",
+      "tags": [
+        "Research",
+        "AI",
+        "Benchmark"
+      ]
+    },
+    {
+      "title": "LPM: a small model as a function call, performance and results so far",
+      "summary": "LPM is a Rust engine that runs a small language model on the GPU as a primitive you call from a program. Its WGSL shaders run unchanged on native Metal and in Chrome WebGPU. This page reports what I measured in the first three milestones, the eight lessons that cost time getting there, and which numbers were taken on a busy machine.",
+      "href": "/research/lpm-model-as-a-function-call-results/",
+      "post": "/posts/lpm-model-as-a-function-call-results/",
+      "started": "2026-10-26",
+      "updated": "2026-10-26",
+      "status": "Live",
+      "tags": [
+        "Research"
+      ]
+    },
+    {
+      "title": "AI video for technical YouTube: options, quality and cost",
+      "summary": "How to make technical YouTube videos with a talking head, slide-style explainers and some AI-generated footage, using a voice-synthesis API. Every price below was read on the vendor's own page on 2026-10-25. No output quality was measured for this report.",
+      "href": "/research/ai-video-for-technical-youtube/",
+      "post": "/posts/ai-video-for-technical-youtube/",
+      "started": "2026-10-25",
+      "updated": "2026-10-25",
+      "status": "Live",
+      "tags": [
+        "Research",
+        "AI",
+        "Video"
+      ]
+    },
+    {
+      "title": "Brev Tree Benchmark",
+      "summary": "Can a decision tree hold the knowledge, so a 400M encoder that reads only the criteria on its path matches a 27B model given a short instruction, without its latency? laya walks the tree on an RTX 4060; Qwen3.8-27B answers through a shared model gateway.",
+      "href": "/research/brev-tree-benchmark/",
+      "post": "/posts/brev-tree-benchmark/",
+      "started": "2026-10-16",
+      "updated": "2026-11-14",
+      "status": "Live",
+      "tags": [
+        "AI",
+        "Benchmark",
+        "Rust"
+      ]
+    },
+    {
+      "title": "AI Boom Trajectories",
+      "summary": "Across the exported 10,000 paths, the model puts recession odds at 24% within 12 months, 45% within 24 months and 81% within 60 months.",
+      "href": "/research/ai-economy/",
+      "post": "/posts/ai-boom-trajectories/",
+      "started": "2026-10-17",
+      "updated": "2026-12-25",
+      "status": "Live",
+      "tags": [
+        "AI",
+        "Simulation",
+        "Economics"
+      ]
+    }
+  ]
+}

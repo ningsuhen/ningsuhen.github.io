@@ -1,0 +1,62 @@
+{
+	"contract": 1,
+	"fragment": {
+		"folder": "src/standalone/<kind>/<slug>/",
+		"files": {
+			"meta.json": "required",
+			"body.html": "required",
+			"page.css": "optional",
+			"page.js": "optional"
+		},
+		"runtimeAssets": "public/<segment>/<slug>/, where segment is the URL folder (research, playground, ideas for kind idea); no index.html here, the shell owns the URL"
+	},
+	"meta": {
+		"required": ["contract", "kind", "slug", "title", "created", "updated", "summary"],
+		"optional": ["eyebrow", "width", "layout", "shell", "comments", "search", "source", "icons"],
+		"types": {
+			"contract": "literal 1",
+			"kind": "string, must equal the folder kind",
+			"slug": "string, kebab-case, must equal the folder slug",
+			"title": "string, no date stamp (the shell renders '· created · updated')",
+			"created": "YYYY-MM-DD",
+			"updated": "YYYY-MM-DD",
+			"summary": "string",
+			"eyebrow": "string",
+			"width": "post | wide (default post)",
+			"layout": "tabbed | scroll (default scroll)",
+			"shell": "doc | card (default doc): the design the same body renders in. doc = pages in a left sidebar, the page's <h2 id> sections in the bar, its headings in a right sidebar; card = hero, tab bar and rail on the content card. Optional per tab: data-rd-group (sidebar group), data-rd-sub (page subtitle)",
+			"comments": "boolean (default true)",
+			"search": "boolean (default true)",
+			"source": "{ project: string, build: string } (the build hash)",
+			"icons": "string[] — Lucide names the page creates in page.js (not in the body markup); the shell adds them to the sprite"
+		}
+	},
+	"body": {
+		"contentOnly": true,
+		"tabbed": "top-level <section data-rd-tab=\"id\" data-rd-label=\"…\" [data-rd-icon=\"…\"]>; ids equal today's ?tab= values",
+		"scroll": "data-rd-section",
+		"allowed": ["rd-* components", "inline SVG", "pre-rendered Mermaid diagrams (self-contained <svg id=\"mmd-…\"> with an internal <style> and style= presentation attributes — the design system's own output; a documented exception to the no-<style>/no-style= rules)", "<script type=\"application/json\" data-rd-data> up to 100 KB"],
+		"forbidden": [
+			"html/head/body/style/link/iframe tags",
+			"executable scripts",
+			"navbar, footer, comments, breadcrumb, hero, rd-expnav, rd-toc (the shell injects them)",
+			"on* event handlers",
+			"emoji or glyph icons",
+			"style=\"…\" beyond custom properties (--*)"
+		],
+		"dataMaxBytes": 102400
+	},
+	"pageCss": {
+		"maxBytes": 4096,
+		"selectorPrefix": "[data-page=\"<slug>\"]",
+		"forbidden": ["bare element selectors", "rd-* overrides", "--rd-* redefinitions", "raw colours/sizes", "@font-face", "prefers-color-scheme"]
+	},
+	"pageJs": {
+		"shape": "export default init({ root, data, rd })",
+		"events": "rd.on('tabshow', …) for charts in hidden tabs",
+		"history": "a widget that keeps its state in the hash (#m=5&s=2) uses rd.nav.hash(h, { push, state }) and rd.nav.back(); put data-rd-hash on the widget so the Doc design keeps its section shown",
+		"forbidden": ["history calls", "tab/rail code", "external URLs", "globals (window./document.)"]
+	},
+	"data": "over 100 KB goes to same-origin sidecar files; never base64 in HTML; shared assets under public/shared/<project>/",
+	"validator": "pnpm check:export <dir> (dependency-free; copied into generator repos' CI)"
+}

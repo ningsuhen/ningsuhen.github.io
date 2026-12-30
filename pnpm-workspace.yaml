@@ -1,0 +1,49 @@
+packages:
+  - '.'
+# domutils is forced to 4.1 past css-select 4 and 6, which ask for ^2 and ^3: the advisories are
+# only patched in 4.1. svgo, the sole css-select user here, passes its own DOM adapter.
+# glob@^10 is forced to 14 (and with it minimatch 11) past stylus's ^10.4.5: glob 10 carries moderate
+# advisories and no stylus release has moved yet. stylus only calls glob.sync, for wildcard @import.
+# css-what (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4; patched in 8.1.0) is NOT
+# overridden: css-select 4.3.0 needs css-what ^6.0.1 and css-select 6.0.0 needs ^7.0.0, and
+# css-what 8 is ESM-only (Node >=20.19) while css-select 4 loads css-what with require().
+# Forcing 8.x would break those ranges, so the moderate advisory stays until svgo ships a
+# css-select that accepts css-what 8.
+overrides:
+  axios: ^1.20.0
+  browserslist: ^4.28.7
+  fast-uri: ^3.1.9
+  fast-xml-parser: ^5.12.0
+  form-data: ^4.0.6
+  js-yaml: ^4.3.2
+  lodash: ^4.18.0
+  nanoid: ^3.3.18
+  source-map-js: ^1.2.2
+  "@babel/core": ^7.29.6
+  "domutils@<4.1.0": ^4.1.0
+  "@babel/plugin-transform-modules-systemjs": ^7.29.4
+  "picomatch@^4": ^4.0.4
+  "glob@^10": ^14.0.6
+  "minimatch@^3": ^3.1.4
+  "minimatch@^5": ^5.1.8
+  "brace-expansion@^1": ^1.1.21
+  "brace-expansion@^2": ^2.1.7
+  "rollup@^2": ^2.80.0
+  "rollup@^4": ^4.59.0
+  "cross-spawn@^7": ^7.1.2
+  "terser@^5": ^5.51.3
+  "postcss@^8": ^8.5.23
+  "vite@^6": ^6.4.4
+  "zod@^4": ^4.6.6
+  "ajv@^8": ^8.18.0
+  colord: ^2.9.4
+  "postcss-selector-parser@^6": ^7.1.8
+  "postcss-selector-parser@^7": ^7.1.8
+  "yaml@^1": ^1.10.3
+  "yaml@^2": ^2.8.3
+  "serialize-javascript@^4": ^7.0.3
+  follow-redirects: ^1.16.2
+  "katex@^0.16": ^0.18.2
+  dompurify: ">=3.5.0"
+  "semver@6": ^6.3.2
+  "semver@7": ^7.8.6

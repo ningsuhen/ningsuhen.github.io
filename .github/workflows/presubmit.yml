@@ -1,0 +1,241 @@
+name: Presubmit
+
+# One workflow for every pull request and every push to master, in stages (the StackBase presubmit shape: verify, test, security):
+#   verify    install, unit tests, build, then the static checks on that build
+#   test      the real-browser checks, in two balanced shards; each shard builds the site itself (about 15s),
+#             so it starts with verify instead of waiting for it
+#   gitleaks  the secret scan
+#   check     the aggregate of verify and test
+# `check` and `gitleaks` are the required statuses for branch protection (and scripts/merge-pr.sh reads
+# them by name): keep both job names. On a push to master, verify, test and gitleaks run, and deploy.yml
+# publishes only when that whole run is green (D-100). full-run.yml calls this workflow for pushes to
+# integration, so those job names carry a prefix and never stand in for a pull request's required ones.
+# The visual comparison is for pull requests only: after a merge there is nothing left to compare against.
+#
+# Every check is its own step, so a failure is named in the run; a step runs even when an earlier check
+# failed (`!cancelled()`), so one run reports every failure. Browser checks retry only on browser-launch
+# (infra) failures, never on assertion failures (scripts/ci-check.sh).
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancel only superseded PR runs: a push to master must never cancel an in-flight master run (gitleaks).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-setup
+        with:
+          need-dist: "false"
+      - name: Cache Vite/Astro
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite
+          key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            vite-${{ runner.os }}-
+      - name: unit tests
+        run: >-
+          pnpm test:tts && pnpm test:drafts && pnpm test:markers && pnpm test:voice && pnpm test:dates &&
+          pnpm test:design-system && pnpm test:pr-conflicts && pnpm test:pr-text && pnpm test:leaks-embedded && pnpm test:split-fragment &&
+          pnpm test:hooks && pnpm test:merge-guard && pnpm test:sync
+      - name: script syntax
+        if: ${{ !cancelled() }}
+        run: pnpm check:syntax
+      - name: astro check
+        if: ${{ !cancelled() }}
+        run: pnpm check
+      - name: front matter
+        if: ${{ !cancelled() }}
+        run: pnpm check:frontmatter
+      - name: thumbnails
+        if: ${{ !cancelled() }}
+        run: pnpm check:thumbnails
+      - name: fragment contract
+        if: ${{ !cancelled() }}
+        run: pnpm check:export
+      - name: build
+        id: build
+        if: ${{ !cancelled() }}
+        run: pnpm build
+      # The checks below read the build output.
+      - name: source map
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:source-map
+      - name: owner markers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:markers
+      - name: owner voice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:voice
+      - name: internal links
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:links
+      - name: 404 page + rss.xml (no network)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node scripts/check-external-links.mjs --no-network
+      - name: seo (noindex, canonical, sitemap, robots)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:seo
+      - name: leaks (incl. embedded payloads)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm check:leaks
+
+  # The browser checks, balanced by their usual run time (navigation alone is about 8 minutes; standalone and
+  # report-history about 5.5 each). A shard runs only the steps whose name is in its `checks` list.
+  test:
+    name: test (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: navigation
+            checks: " navigation theme listen dates cwv "
+          - shard: pages
+            checks: " standalone report-history design-system visual "
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/check-setup
+        with:
+          need-dist: "false"
+      - name: Cache Vite/Astro
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite
+          key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            vite-${{ runner.os }}-
+      - uses: ./.github/actions/playwright-env
+      - name: build
+        run: pnpm build
+      - name: check:navigation
+        if: ${{ !cancelled() && contains(matrix.checks, ' navigation ') }}
+        run: bash scripts/ci-check.sh navigation "pnpm check:navigation"
+      - name: check:theme
+        if: ${{ !cancelled() && contains(matrix.checks, ' theme ') }}
+        run: bash scripts/ci-check.sh theme "pnpm check:theme"
+      - name: check:listen
+        if: ${{ !cancelled() && contains(matrix.checks, ' listen ') }}
+        env:
+          LISTEN_SHOTS: listen-shots
+        run: bash scripts/ci-check.sh listen "pnpm check:listen"
+      - name: check:dates
+        if: ${{ !cancelled() && contains(matrix.checks, ' dates ') }}
+        run: bash scripts/ci-check.sh dates "pnpm check:dates"
+      # Core Web Vitals budget: LCP/CLS/TBT on a fixed page set, mobile + desktop, under a CPU throttle, median of
+      # N runs, no external requests. Fails only on a budget breach (scripts/cwv-budget.json).
+      - name: check:cwv
+        if: ${{ !cancelled() && contains(matrix.checks, ' cwv ') }}
+        run: bash scripts/ci-check.sh cwv "pnpm check:cwv"
+      - name: check:standalone
+        if: ${{ !cancelled() && contains(matrix.checks, ' standalone ') }}
+        run: bash scripts/ci-check.sh standalone "pnpm check:standalone"
+      - name: check:report-history
+        if: ${{ !cancelled() && contains(matrix.checks, ' report-history ') }}
+        run: bash scripts/ci-check.sh report-history "pnpm check:report-history"
+      - name: check:design-system
+        if: ${{ !cancelled() && contains(matrix.checks, ' design-system ') }}
+        run: bash scripts/ci-check.sh design-system "pnpm check:design-system"
+      # Visual regression: every page at 375/768/1440, light and dark, pixelmatched against the last master
+      # baseline (the visual-baseline branch, rendered on the same runner image). Passes with no baseline yet.
+      - name: Fetch the visual baseline
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
+        run: |
+          if git ls-remote --exit-code --heads origin visual-baseline >/dev/null 2>&1; then
+            git clone --depth 1 --branch visual-baseline --single-branch https://github.com/${{ github.repository }}.git visual-baseline-ref
+          else
+            echo "no visual-baseline branch yet (first run)"
+          fi
+      - name: check:visual
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
+        run: bash scripts/ci-check.sh visual "pnpm check:visual --compare visual-baseline-ref/visual-baseline"
+      - name: Upload failure logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-${{ matrix.shard }}-logs
+          path: |
+            *.log
+            listen-shots/
+          retention-days: 7
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Run steps, not gitleaks-action: the action scans first parents only, so it never reads commits that
+      # arrive through a merge. This scans the whole range and fails when gitleaks reads fewer than it holds.
+      # Merges are diffed against their first parent, so text added while resolving a conflict is read too.
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          tarball="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$tarball" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: The scan reads files git calls binary
+        run: sh scripts/test-secret-scan.sh
+      - name: Scan for secrets
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+          # A pull request: every commit it adds. A push to master: every commit the push adds.
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          set -euo pipefail
+          # A pull request always adds commits: an empty range means a wrong range, and nothing would be read.
+          [ "${GITHUB_EVENT_NAME:-}" != pull_request ] || [ "$(git rev-list --count "$RANGE")" -gt 0 ] || { echo "::error::secret scan range is empty"; exit 1; }
+          log=$(mktemp)
+          gitleaks git --redact --no-color --no-banner -l info --log-opts="--text --diff-merges=first-parent $RANGE" . 2>&1 | tee "$log"
+          # The files git calls binary, UTF-16 included: the same scan the hooks run.
+          . .githooks/_common.sh
+          scan_patch log --format= --diff-merges=first-parent "$RANGE" || { echo "::error::possible secret in a file git calls binary"; exit 1; }
+          # Commits that add lines, merges included: gitleaks skips some delete-only ones.
+          want=$(git log --diff-merges=first-parent --numstat --format='@%H' "$RANGE" | awk '/^@/{c=$0;next} $1~/^[0-9]+$/ && $1>0 {s[c]=1} END{n=0; for(k in s)n++; print n}')
+          got=$(grep -oE '[0-9]+ commits scanned' "$log" | tail -1 | cut -d' ' -f1 || true)
+          if grep -q ' ERR ' "$log" || [ "${got:-0}" -lt "$want" ]; then
+            echo "::error::secret scan unproven: ${got:-no} commits scanned, $want expected (or gitleaks logged ERR)"
+            exit 1
+          fi
+
+  # The single required status for the checks: fails unless verify and every test shard passed.
+  check:
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [verify, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Aggregate result
+        run: |
+          echo "verify: ${{ needs.verify.result }}, test: ${{ needs.test.result }}"
+          if [ "${{ needs.verify.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
+            echo "::error::a presubmit stage did not pass"
+            exit 1
+          fi
