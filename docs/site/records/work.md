@@ -63,4 +63,4 @@ verify: ["git fetch -q origin master && git log -1 --merges --format=%ae origin/
 
 Severity: major (every web merge writes a personal address into public history, R-1). The owner's account setting, so agents only prove it. If Q-6 is answered no, close as declined. Turn it on before the next merge to master, or that merge adds one more.
 
-2026-12-26: no new PR to master until this is done, so two fixes are held on integration: c4589ab (W-85, card date) and cd08e73 (W-88, navigation check).
+2026-12-26: open no new mergeable PR to master until this is done. PR #338 merged at 15:12 with the box still off (merge author not noreply); c4589ab (W-85) and cd08e73 (W-88) are on master with it.

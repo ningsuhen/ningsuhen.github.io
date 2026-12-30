@@ -934,3 +934,23 @@ priority: "medium"
 done_when: "The 10px difference on /about/ is explained and fixed in the page or in the check, and the navigation check passes five runs in a row."
 verify: ["node --check scripts/check-navigation.mjs && rg -q getAnimations scripts/check-navigation.mjs"]
 ```
+
+## W-89 Visual check passes when its baseline fetch fails
+
+```yaml
+size: "S"
+priority: "medium"
+where: ".github/workflows/presubmit.yml"
+done_when: "A missing visual-baseline branch still passes; any other fetch failure fails the step"
+verify: ["rg -qF 'exit \"$rc\"' .github/workflows/presubmit.yml"]
+```
+
+## W-90 Publish step: private preview of the built site, then push those exact files to a target repository
+
+```yaml
+size: "M"
+priority: "high"
+where: "scripts/publish-site.mjs, src/pages/posts"
+done_when: "A public-output build has no edit-source meta tag and the default build is unchanged; pack writes the built files and their SHA-256; preview serves exactly those files on this machine only, never port 8050; publish pushes only that hash after the leak check passes, to a target set in an untracked local file; with no target it refuses and changes nothing; tests run against a temporary bare repository"
+verify: ["node --test scripts/publish-site.test.mjs"]
+```

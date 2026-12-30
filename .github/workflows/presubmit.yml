@@ -53,7 +53,7 @@ jobs:
         run: >-
           pnpm test:tts && pnpm test:drafts && pnpm test:markers && pnpm test:voice && pnpm test:dates &&
           pnpm test:design-system && pnpm test:pr-conflicts && pnpm test:pr-text && pnpm test:leaks-embedded && pnpm test:split-fragment &&
-          pnpm test:hooks && pnpm test:merge-guard && pnpm test:sync
+          pnpm test:publish && pnpm test:hooks && pnpm test:merge-guard && pnpm test:sync
       - name: script syntax
         if: ${{ !cancelled() }}
         run: pnpm check:syntax
@@ -157,14 +157,18 @@ jobs:
         run: bash scripts/ci-check.sh design-system "pnpm check:design-system"
       # Visual regression: every page at 375/768/1440, light and dark, pixelmatched against the last master
       # baseline (the visual-baseline branch, rendered on the same runner image). Passes with no baseline yet.
+      # Only a branch that is genuinely absent passes: ls-remote exits 2 for that, and any other failure is a
+      # lookup that did not happen, so the step fails instead of letting check:visual compare nothing.
       - name: Fetch the visual baseline
         if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
         run: |
-          if git ls-remote --exit-code --heads origin visual-baseline >/dev/null 2>&1; then
-            git clone --depth 1 --branch visual-baseline --single-branch https://github.com/${{ github.repository }}.git visual-baseline-ref
-          else
-            echo "no visual-baseline branch yet (first run)"
-          fi
+          rc=0
+          git ls-remote --exit-code --heads origin visual-baseline >/dev/null 2>&1 || rc=$?
+          case "$rc" in
+            0) git clone --depth 1 --branch visual-baseline --single-branch "https://github.com/${{ github.repository }}.git" visual-baseline-ref ;;
+            2) echo "no visual-baseline branch yet (first run)" ;;
+            *) echo "the visual-baseline lookup failed (exit $rc)" >&2; exit "$rc" ;;
+          esac
       - name: check:visual
         if: ${{ !cancelled() && github.event_name == 'pull_request' && contains(matrix.checks, ' visual ') }}
         run: bash scripts/ci-check.sh visual "pnpm check:visual --compare visual-baseline-ref/visual-baseline"
