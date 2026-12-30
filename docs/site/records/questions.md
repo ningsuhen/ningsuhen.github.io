@@ -158,3 +158,20 @@ answered_via: "page"
 answered_at: "2026-12-30T00:17:42Z"
 answered_by: "owner"
 ```
+
+## Q-21 One repository setting is left from W-59: GitHub Actions may still create and approve pull requests (last read 2026-12-29). Nothing on the site uses it. Will you switch it off?
+
+```yaml
+options: ["Yes, I will switch it off myself in the repository's Actions settings", "No, leave it on and drop it from W-59"]
+recommended: "Yes, I will switch it off myself in the repository's Actions settings"
+category: "production"
+```
+
+## Q-23 Site move step two: keep the source private and publish only built pages publicly, preview first. It ends in-place editing on the live site, needs a publish key only you can set up, loses free secret scanning and uses metered build minutes. Start preparing it?
+
+```yaml
+options: ["Yes, prepare it; I decide the switch after seeing the preview", "Not now", "Drop it: a public source repository is fine"]
+recommended: "Yes, prepare it; I decide the switch after seeing the preview"
+allows: ["Yes, prepare it; I decide the switch after seeing the preview"]
+category: "production"
+```
