@@ -4,7 +4,8 @@
 // - the URL rules: targets are distinct full URLs (query kept, fragments dropped, duplicates collapse),
 //   the allowlist skips.
 // - the probe rules (fetch stubbed): a failed HEAD is confirmed with one GET retry, the final non-2xx
-//   is broken, 403/429 stay blocked, a network error on both attempts is unreachable.
+//   is broken, 403/429 stay blocked, a network error on both attempts is unreachable. A 5xx gets one
+//   more GET after a pause (0 ms here), and each request has its own time limit.
 // - end to end against a local server: the query really is sent, and a surviving failure is reported.
 // Run: pnpm test:links
 import assert from "node:assert/strict";
@@ -113,7 +114,7 @@ async function probeWith(script, url = "https://ex.com/p?market=1") {
 	const original = globalThis.fetch;
 	const calls = [];
 	globalThis.fetch = async (u, init = {}) => {
-		calls.push({ url: String(u), method: init.method ?? "GET" });
+		calls.push({ url: String(u), method: init.method ?? "GET", signal: init.signal });
 		const step = script.shift();
 		if (!step) throw new Error("probeWith: unexpected extra fetch call");
 		if (step.error) {
@@ -124,7 +125,7 @@ async function probeWith(script, url = "https://ex.com/p?market=1") {
 		return { status: step.status, body: { cancel() {} } };
 	};
 	try {
-		return { result: await probe(url), calls };
+		return { result: await probe(url, { pauseMs: 0 }), calls };
 	} finally {
 		globalThis.fetch = original;
 	}
@@ -205,6 +206,24 @@ test("a network error on both attempts is unreachable", async () => {
 	assert.equal(result.status, null);
 	assert.equal(result.error, "TypeError");
 	assert.equal(calls.length, 2);
+});
+
+test("a server error that clears after the pause is ok", async () => {
+	const { result, calls } = await probeWith([{ status: 502 }, { status: 502 }, { status: 200 }]);
+	assert.equal(result.kind, "ok");
+	assert.equal(calls.length, 3);
+});
+
+test("a server error that stays is broken after the third request", async () => {
+	const { result, calls } = await probeWith([{ status: 503 }, { status: 502 }, { status: 503 }]);
+	assert.equal(result.kind, "broken");
+	assert.equal(result.status, 503);
+	assert.equal(calls.length, 3);
+});
+
+test("each request gets its own time limit", async () => {
+	const { calls } = await probeWith([{ error: "TimeoutError" }, { status: 200 }]);
+	assert.notEqual(calls[0].signal, calls[1].signal);
 });
 
 // ---- end to end against a local server ------------------------------------------------------------------

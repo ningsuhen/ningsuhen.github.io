@@ -7,7 +7,8 @@
 //   a <link>, <title> and <pubDate>.
 // - external links: every off-site href in the built pages resolves. Each distinct full URL (query kept,
 //   fragment dropped) is probed with HEAD; a non-2xx, a 405 or a network error is confirmed with one GET
-//   retry (servers reject or flake on HEAD), and the final attempt decides: 2xx "ok", 403/429 "blocked"
+//   retry (servers reject or flake on HEAD). A server error (5xx) on that GET gets one more GET after a
+//   pause, because it often clears by itself. The final attempt decides: 2xx "ok", 403/429 "blocked"
 //   (bot throttling, reported but not failed), any other non-2xx "broken", a network error "unreachable".
 //
 // Exit 0 if clean, 1 if anything is broken. --no-network skips the link check (404 + rss only) so the
@@ -15,6 +16,7 @@
 // are acceptable.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
@@ -26,6 +28,7 @@ const DIST = path.resolve(positional[0] ?? "dist");
 const SITE_ORIGIN = "https://ningsuhen.github.io";
 const TIMEOUT_MS = 10_000;
 const CONCURRENCY = 8;
+const SERVER_ERROR_PAUSE_MS = 20_000;
 
 const ATTR = /\s(href|src|srcset|poster)\s*=\s*("([^"]*)"|'([^']*)')/gi;
 // Markup that only looks like links: comments, scripts, styles and code samples (their href="…" is text).
@@ -188,12 +191,13 @@ function classify(status) {
 	return "broken";
 }
 
-async function probe(url) {
-	const opts = { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) };
+async function probe(url, { pauseMs = SERVER_ERROR_PAUSE_MS } = {}) {
+	// A time limit per request: a shared one is already spent when the first request timed out.
+	const send = (method) => fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
 	let res = null;
 	let failed = null;
 	try {
-		res = await fetch(url, { ...opts, method: "HEAD" });
+		res = await send("HEAD");
 	} catch (e) {
 		failed = e;
 	}
@@ -201,7 +205,12 @@ async function probe(url) {
 	// retry, and the GET result is final. A 2xx HEAD needs no retry.
 	if (failed || !res || res.status === 405 || classify(res.status) !== "ok") {
 		try {
-			res = await fetch(url, { ...opts, method: "GET" });
+			res = await send("GET");
+			if (res.status >= 500) {
+				res.body?.cancel();
+				await sleep(pauseMs);
+				res = await send("GET");
+			}
 		} catch (e) {
 			return { url, status: null, kind: "unreachable", error: e.name };
 		}
