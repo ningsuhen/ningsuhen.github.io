@@ -24,7 +24,7 @@ pnpm check:leaks         # leak scan, run before every PR
 
 Scaffolds: `pnpm new-post <slug>`, `pnpm new-research <slug> "<Title>"`, `pnpm new-playground <slug> "<Title>"`, `pnpm new-idea [--page] <slug> "<Title>"`. Each creates a draft; the research, playground and idea scaffolds also add a `Draft` entry to the matching `src/data/*.json`.
 
-The other `check:*` and `test:*` scripts, and what each needs, are listed in `CLAUDE.md` (Commands).
+The other `check:*` and `test:*` scripts, and what each needs, are listed in `agent-docs/commands.md`.
 
 Requires Node 22+ and pnpm (the repo pins `packageManager: pnpm@10.34.9`).
 
