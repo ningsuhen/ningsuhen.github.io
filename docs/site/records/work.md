@@ -48,18 +48,6 @@ Severity: major (every web merge writes a personal address into public history, 
 
 2026-12-26: open no new mergeable PR to master until this is done. PR #338 merged at 15:12 with the box still off (merge author not noreply); c4589ab (W-85) and cd08e73 (W-88) are on master with it.
 
-## W-92 Secret scan fails on a newly created branch
-
-```yaml
-size: "S"
-priority: "medium"
-where: ".github/workflows/presubmit.yml, .githooks/_common.sh, .githooks/pre-push, scripts/test-secret-scan.sh"
-done_when: "a push that creates a branch scans that branch's new commits and passes when they are clean; a planted test secret still fails it; the new-branch range is one function, scan_range, that the workflow, the pre-push hook and the test all use"
-verify: ["rg -q scan_range .githooks/_common.sh && rg -q scan_range .github/workflows/presubmit.yml && rg -q scan_range scripts/test-secret-scan.sh && sh scripts/test-secret-scan.sh"]
-```
-
-A push that creates a branch carries an all-zero `before`, so the job's `before..sha` range cannot be read and the scan fails with nothing wrong. The pre-push hook already handles the same case for an all-zero remote commit: move that into `scan_range` in `.githooks/_common.sh`, which the job already sources, and use it in both places; no new file. In the job, scan the commits the new branch adds over the default branch; when that is empty, or the new branch is the default branch, scan everything reachable from the pushed commit. The range must never come out empty, and the commit-count check stays. This is a guard change: the reviewer reads it for anything it would stop reading.
-
 ## W-93 Secret scan reads nothing when a push has no before commit
 
 ```yaml

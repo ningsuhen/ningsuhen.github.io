@@ -954,3 +954,15 @@ where: "scripts/publish-site.mjs, src/pages/posts"
 done_when: "A public-output build has no edit-source meta tag and the default build is unchanged; pack writes the built files and their SHA-256; preview serves exactly those files on this machine only, never port 8050; publish pushes only that hash after the leak check passes, to a target set in an untracked local file; with no target it refuses and changes nothing; tests run against a temporary bare repository"
 verify: ["node --test scripts/publish-site.test.mjs"]
 ```
+
+## W-92 Secret scan fails on a newly created branch
+
+```yaml
+size: "S"
+priority: "medium"
+where: ".github/workflows/presubmit.yml, .githooks/_common.sh, .githooks/pre-push, scripts/test-secret-scan.sh"
+done_when: "a push that creates a branch scans that branch's new commits and passes when they are clean; a planted test secret still fails it; the new-branch range is one function, scan_range, that the workflow, the pre-push hook and the test all use"
+verify: ["rg -q scan_range .githooks/_common.sh && rg -q scan_range .github/workflows/presubmit.yml && rg -q scan_range scripts/test-secret-scan.sh && sh scripts/test-secret-scan.sh"]
+```
+
+A push that creates a branch carries an all-zero `before`, so the job's `before..sha` range cannot be read and the scan fails with nothing wrong. The pre-push hook already handles the same case for an all-zero remote commit: move that into `scan_range` in `.githooks/_common.sh`, which the job already sources, and use it in both places; no new file. In the job, scan the commits the new branch adds over the default branch; when that is empty, or the new branch is the default branch, scan everything reachable from the pushed commit. The range must never come out empty, and the commit-count check stays. This is a guard change: the reviewer reads it for anything it would stop reading.
