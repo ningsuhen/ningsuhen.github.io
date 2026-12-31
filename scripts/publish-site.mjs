@@ -3,6 +3,7 @@
 //
 //	node scripts/publish-site.mjs pack [dist]     pack a build into .tmp/publish/<hash>/ plus a manifest
 //	node scripts/publish-site.mjs preview <hash> serve exactly those files, loopback only
+//	node scripts/publish-site.mjs stage [dist]    pack, leak-check, and preview in one command
 //	node scripts/publish-site.mjs publish <hash> leak-check the pack, then push it to the target
 //
 // The target is an untracked local file at the repo root (.publish-target.json, gitignored, never committed):
@@ -31,6 +32,9 @@ const LEAK_SCRIPT = path.join(HERE, "check-public-leaks.mjs");
 // The always-on dev server owns this port, so preview never binds it.
 const RESERVED_PORT = 8050;
 const LOOPBACK = "127.0.0.1";
+// Preview server binds starting from this port upward; never the reserved dev port.
+const PREVIEW_PORT_START = 4400;
+const PREVIEW_PORT_MAX_ATTEMPTS = 20;
 // Every commit this step writes to the target branch is "publish <hash>", which is how it tells its own
 // branch from one that belongs to something else. The whole subject has to match: a person writing "publish
 // a new post" is not this step.
@@ -205,34 +209,50 @@ export function resolvePreviewPath(dir, requestPath) {
 	return null;
 }
 
-/** Binds on an OS-assigned loopback port; the reserved dev port is never used. */
+/**
+ * The leak check on a directory. Returns {ok: true} when it passes, or {ok: false, output} when it fails.
+ * Shared by publish and stage so the check runs the same way in both.
+ */
+function runLeakCheck(dir, leakScript = LEAK_SCRIPT) {
+	const leak = spawnSync(process.execPath, [leakScript, dir], { encoding: "utf8" });
+	return leak.status === 0 ? { ok: true } : { ok: false, output: text(leak) };
+}
+
+/**
+ * Binds on a loopback port starting from PREVIEW_PORT_START; the reserved dev port is never used. Tries
+ * PREVIEW_PORT_START and upward, skipping busy ports, up to PREVIEW_PORT_MAX_ATTEMPTS.
+ */
 function listenFree(server, host, attempt = 0) {
+	if (attempt >= PREVIEW_PORT_MAX_ATTEMPTS) {
+		return Promise.reject(new Error(`preview: could not bind a loopback port after ${PREVIEW_PORT_MAX_ATTEMPTS} attempts`));
+	}
+	const port = PREVIEW_PORT_START + attempt;
+	if (port === RESERVED_PORT) {
+		// Reserved port: skip it and try the next.
+		return listenFree(server, host, attempt + 1);
+	}
 	return new Promise((resolve, reject) => {
-		const onError = () => {
+		const onError = (err) => {
 			server.removeListener("listening", onListening);
-			reject(new Error("preview: could not bind a loopback port"));
-		};
-		const onListening = () => {
-			const { port } = server.address();
-			if (port === RESERVED_PORT) {
-				server.close();
-				if (attempt >= 5) {
-					reject(new Error("preview: the reserved port keeps being offered"));
-					return;
-				}
+			if (err.code === "EADDRINUSE" || err.code === "EACCES") {
+				// Port busy: try the next one.
 				resolve(listenFree(server, host, attempt + 1));
 				return;
 			}
+			reject(new Error(`preview: could not bind a loopback port: ${err.message}`));
+		};
+		const onListening = () => {
+			const { port: boundPort } = server.address();
 			server.removeListener("error", onError);
 			resolve({
-				port,
-				url: `http://${host}:${port}/`,
+				port: boundPort,
+				url: `http://${host}:${boundPort}/`,
 				close: () => new Promise((done) => server.close(done)),
 			});
 		};
 		server.once("error", onError);
 		server.once("listening", onListening);
-		server.listen(0, host);
+		server.listen(port, host);
 	});
 }
 
@@ -390,9 +410,9 @@ export function publish(hash, options = {}) {
 	const opened = openPack(hash, packRoot);
 	if (opened.error) return { ok: false, reason: opened.error, problems: opened.problems };
 
-	const leak = spawnSync(process.execPath, [leakScript, opened.dir], { encoding: "utf8" });
-	if (leak.status !== 0) {
-		return { ok: false, reason: "the leak check did not pass; nothing was pushed", output: text(leak) };
+	const leak = runLeakCheck(opened.dir, leakScript);
+	if (!leak.ok) {
+		return { ok: false, reason: "the leak check did not pass; nothing was pushed", output: leak.output };
 	}
 
 	const pushed = pushPack(opened.dir, opened.manifest, target, packRoot, gitEnv(identity));
@@ -401,7 +421,35 @@ export function publish(hash, options = {}) {
 		: pushed;
 }
 
-function main(argv) {
+/**
+ * Stages a build: packs it, runs the leak check on the packed directory, and only if it passes serves that
+ * pack with the existing preview server. Prints the hash and the URL. If the leak check fails it prints the
+ * check's output, serves nothing and exits non-zero. Reads no publish target and never pushes.
+ */
+export async function stage(distDir, options = {}) {
+	const packRoot = options.packRoot ?? PACK_ROOT;
+	const leakScript = options.leakScript ?? LEAK_SCRIPT;
+
+	let packed;
+	try {
+		packed = pack(distDir, packRoot);
+	} catch (error) {
+		return { ok: false, reason: error.message };
+	}
+	const leak = runLeakCheck(packed.dir, leakScript);
+	if (!leak.ok) {
+		return { ok: false, reason: "the leak check did not pass; nothing was served", output: leak.output };
+	}
+
+	try {
+		const handle = await startPreview(packed.dir);
+		return { ok: true, hash: packed.hash, url: handle.url, close: handle.close };
+	} catch (error) {
+		return { ok: false, reason: error.message };
+	}
+}
+
+export function main(argv, options = {}) {
 	const [command, ...rest] = argv;
 	if (command === "pack") {
 		const { hash, manifest, dir } = pack(rest[0] ? path.resolve(rest[0]) : undefined);
@@ -434,6 +482,28 @@ function main(argv) {
 				return 1;
 			});
 	}
+	if (command === "stage") {
+		const distDir = rest[0] ? path.resolve(rest[0]) : undefined;
+		return stage(distDir, options)
+			.then((result) => {
+				if (result.output) console.error(result.output);
+				if (!result.ok) {
+					console.error(`stage: ${result.reason}`);
+					return 1;
+				}
+				console.log(`${result.hash}  ${result.url}  serving; Ctrl-C to stop`);
+				for (const signal of ["SIGINT", "SIGTERM"]) {
+					process.on(signal, () => {
+						result.close().then(() => process.exit(0));
+					});
+				}
+				return 0;
+			})
+			.catch((error) => {
+				console.error(error.message);
+				return 1;
+			});
+	}
 	if (command === "publish") {
 		const hash = rest[0];
 		if (!hash) {
@@ -453,7 +523,7 @@ function main(argv) {
 		);
 		return 0;
 	}
-	console.error("usage: node scripts/publish-site.mjs pack [dist] | preview <hash> | publish <hash>");
+	console.error("usage: node scripts/publish-site.mjs pack [dist] | preview <hash> | stage [dist] | publish <hash>");
 	return 2;
 }
 

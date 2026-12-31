@@ -4,17 +4,20 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { createServer } from "node:http";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
 import { RULES } from "./check-public-leaks.mjs";
 import {
+	main,
 	openPack,
 	pack,
 	publish,
 	readIdentity,
 	readTarget,
 	resolvePreviewPath,
+	stage,
 	startPreview,
 	verifyPack,
 } from "./publish-site.mjs";
@@ -464,4 +467,117 @@ test("the pack root holds no leftover work directory", () => {
 	assert.equal(publish(pack(dist, packRoot).hash, { targetFile, packRoot, identity: IDENTITY }).ok, true);
 
 	assert.deepEqual(readdirSync(packRoot).filter((name) => name.startsWith(".work-")), []);
+});
+
+// ---------------------------------------------------------------- stage
+
+test("stage packs, leak-checks, and serves when the check passes", async () => {
+	const dist = path.join(root, "dist-stage-ok");
+	writeDist(dist, { "index.html": HOME, "assets/site.css": "body{margin:0}" });
+
+	const result = await stage(dist, { packRoot });
+
+	try {
+		assert.equal(result.ok, true, result.output ?? "");
+		assert.match(result.hash, /^[0-9a-f]{64}$/);
+		assert.match(result.url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+		// The served files match the packed ones.
+		const page = await fetch(new URL("index.html", result.url));
+		assert.equal(page.status, 200);
+		assert.equal(await page.text(), HOME);
+		assert.equal((await fetch(new URL("assets/site.css", result.url))).status, 200);
+	} finally {
+		if (result.close) await result.close();
+	}
+});
+
+test("stage refuses and serves nothing when the leak check fails", async () => {
+	// The canary comes from the checker's own rules, so this file carries no literal private path.
+	const canary = RULES.find((rule) => rule.id === "home-path").canary;
+	const dist = path.join(root, "dist-stage-leak");
+	writeDist(dist, { "index.html": `<p>${canary}</p>` });
+
+	// Use a leakScript override that always fails, the way the publish tests do.
+	const failScript = path.join(root, "fail-leak.mjs");
+	writeFileSync(failScript, `console.error("FAIL [home-path] index.html:1  ${canary}"); process.exit(1);`);
+
+	const result = await stage(dist, { packRoot, leakScript: failScript });
+
+	assert.equal(result.ok, false);
+	assert.match(result.reason, /leak check/);
+	assert.match(result.output, /home-path/);
+	// No server was started, so no close function.
+	assert.equal(result.close, undefined);
+});
+
+test("stage binds a port 4400 or higher, never the reserved dev port", async () => {
+	const dist = path.join(root, "dist-stage-port");
+	writeDist(dist, { "index.html": HOME });
+
+	const result = await stage(dist, { packRoot });
+
+	try {
+		assert.equal(result.ok, true, result.output ?? "");
+		const url = new URL(result.url);
+		const port = parseInt(url.port, 10);
+		assert.ok(port >= 4400, `port ${port} is below 4400`);
+		assert.notEqual(port, 8050, "port is the reserved dev port");
+	} finally {
+		if (result.close) await result.close();
+	}
+});
+
+test("stage skips a busy port and binds the next free one", async () => {
+	const dist = path.join(root, "dist-stage-busy");
+	writeDist(dist, { "index.html": HOME });
+
+	// Bind a server on 4400 to make it busy. If something else already holds 4400, carry on without it.
+	let blocker;
+	try {
+		blocker = await new Promise((resolve, reject) => {
+			const server = createServer(() => {});
+			server.once("error", reject);
+			server.listen(4400, "127.0.0.1", () => resolve(server));
+		});
+	} catch (err) {
+		if (err.code !== "EADDRINUSE") throw err;
+		// Port 4400 is already busy, which is what this test needs.
+	}
+
+	try {
+		const result = await stage(dist, { packRoot });
+
+		try {
+			assert.equal(result.ok, true, result.output ?? "");
+			const url = new URL(result.url);
+			const port = parseInt(url.port, 10);
+			// 4400 is busy either way, so stage must have moved past it.
+			assert.ok(port > 4400, `port ${port} should be above the busy 4400`);
+		} finally {
+			if (result.close) await result.close();
+		}
+	} finally {
+		if (blocker) blocker.close();
+	}
+});
+
+// ---------------------------------------------------------------- main CLI path
+
+test("main stage returns 1 when the leak check fails", async () => {
+	const dist = path.join(root, "dist-main-leak");
+	writeDist(dist, { "index.html": "<!doctype html><title>Test</title>" });
+
+	// A leak script that always fails.
+	const failScript = path.join(root, "fail-main-leak.mjs");
+	writeFileSync(failScript, `console.error("FAIL [home-path] index.html:1"); process.exit(1);`);
+
+	const code = await main(["stage", dist], { packRoot, leakScript: failScript });
+	assert.equal(code, 1);
+});
+
+test("main stage returns 1 when the dist directory is missing", async () => {
+	const missingDir = path.join(root, "no-such-dist");
+
+	const code = await main(["stage", missingDir], { packRoot });
+	assert.equal(code, 1);
 });
