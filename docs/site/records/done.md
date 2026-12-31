@@ -966,3 +966,13 @@ verify: ["rg -q scan_range .githooks/_common.sh && rg -q scan_range .github/work
 ```
 
 A push that creates a branch carries an all-zero `before`, so the job's `before..sha` range cannot be read and the scan fails with nothing wrong. The pre-push hook already handles the same case for an all-zero remote commit: move that into `scan_range` in `.githooks/_common.sh`, which the job already sources, and use it in both places; no new file. In the job, scan the commits the new branch adds over the default branch; when that is empty, or the new branch is the default branch, scan everything reachable from the pushed commit. The range must never come out empty, and the commit-count check stays. This is a guard change: the reviewer reads it for anything it would stop reading.
+
+## W-93 Secret scan reads nothing when a push has no before commit
+
+```yaml
+size: "S"
+priority: "medium"
+where: ".githooks/_common.sh, scripts/test-secret-scan.sh"
+done_when: "with an empty before the CI job's scan_range reads at least one commit, as for a new branch; test-secret-scan.sh covers an empty before with a planted key that fails. Latent: no trigger sends an empty before today."
+verify: ["sh -c \". .githooks/_common.sh && test -n \\\"\\$(git rev-list -n 1 \\$(scan_range --never-empty \\\"\\\" HEAD origin/master))\\\" && rg -q \\\"empty before\\\" scripts/test-secret-scan.sh && sh scripts/test-secret-scan.sh\""]
+```

@@ -48,16 +48,6 @@ Severity: major (every web merge writes a personal address into public history, 
 
 2026-12-26: open no new mergeable PR to master until this is done. PR #338 merged at 15:12 with the box still off (merge author not noreply); c4589ab (W-85) and cd08e73 (W-88) are on master with it.
 
-## W-93 Secret scan reads nothing when a push has no before commit
-
-```yaml
-size: "S"
-priority: "medium"
-where: ".githooks/_common.sh, scripts/test-secret-scan.sh"
-done_when: "with an empty before the CI job's scan_range reads at least one commit, as for a new branch; test-secret-scan.sh covers an empty before with a planted key that fails. Latent: no trigger sends an empty before today."
-verify: ["sh -c \". .githooks/_common.sh && test -n \\\"\\$(git rev-list -n 1 \\$(scan_range --never-empty \\\"\\\" HEAD origin/master))\\\" && rg -q \\\"empty before\\\" scripts/test-secret-scan.sh && sh scripts/test-secret-scan.sh\""]
-```
-
 ## W-94 Clear the glob and minimatch advisories published 2026-12-30
 
 ```yaml
