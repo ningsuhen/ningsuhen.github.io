@@ -79,3 +79,13 @@ where: "pnpm-workspace.yaml, pnpm-lock.yaml"
 done_when: "pnpm audit reports no glob or minimatch finding; css-what stays as D-12 records it; presubmit passes"
 verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|select(.module_name==\"glob\" or .module_name==\"minimatch\")]|length')\" = 0"]
 ```
+
+## W-95 Publish step packs the public output and previews that exact pack privately
+
+```yaml
+size: "M"
+priority: "medium"
+where: "package.json, scripts, src/plugins/remark-source-map.mjs"
+done_when: "a build with PUBLIC_OUTPUT=true has no edit-source meta and a build without it is unchanged; one command leak-checks the output, packs it with a SHA-256 and serves that pack on loopback from port 4400 up, never 8050; reuses check-public-leaks and astro preview; pushes and deploys nothing"
+verify: ["rg -q PUBLIC_OUTPUT src scripts && pnpm test:publish"]
+```
