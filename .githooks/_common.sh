@@ -71,7 +71,7 @@ scan_range() {
 	published=$*
 	zero=0000000000000000000000000000000000000000
 
-	if [ "$before" != "$zero" ]; then
+	if [ -n "$before" ] && [ "$before" != "$zero" ]; then
 		printf '%s..%s' "$before" "$after"
 		return 0
 	fi

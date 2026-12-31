@@ -111,6 +111,31 @@ got=$(g rev-list $r)
 want=$(g rev-list "$base")
 if [ "$got" = "$want" ]; then ok "scan_range --never-empty, adds nothing over origin/master: all commits of after"; else bad "scan_range --never-empty, adds nothing over origin/master: wanted $want, got $got"; fi
 
+# Empty before tests: an empty before behaves exactly like an all-zero before.
+
+# Empty before, one commit over origin/master: the range is exactly that commit.
+remote_fixture eb_one; printf 'one\n' >"$repo/one.txt"; g add -A; g commit -q -m one
+eb_one_sha=$(g rev-parse HEAD)
+r=$(range --never-empty "" "$eb_one_sha" origin/master)
+got=$(g rev-list $r)
+if [ "$got" = "$eb_one_sha" ]; then ok "scan_range --never-empty, empty before, one commit: exactly that commit"; else bad "scan_range --never-empty, empty before, one commit: wanted $eb_one_sha, got $got"; fi
+
+# Empty before, adds nothing over origin/master: the range must read all of the branch's history.
+remote_fixture eb_empty
+r=$(range --never-empty "" "$base" origin/master)
+got=$(g rev-list $r)
+want=$(g rev-list "$base")
+if [ "$got" = "$want" ]; then ok "scan_range --never-empty, empty before, adds nothing over origin/master: all commits of after"; else bad "scan_range --never-empty, empty before, adds nothing over origin/master: wanted $want, got $got"; fi
+
+# Empty before with a planted key: scan_patch must fail.
+remote_fixture eb_secret; printf '%s\n\000\n' "$line" >"$repo/secret.txt"; g add -A; g commit -q -m add
+eb_sec_sha=$(g rev-parse HEAD)
+if (cd "$repo" && . "$hooks/_common.sh" && scan_patch log --format= --diff-merges=first-parent $(scan_range --never-empty "" "$eb_sec_sha" origin/master)) >/dev/null 2>&1; then
+	bad "scan_patch on empty before with a planted key: refused"
+else
+	ok "scan_patch on empty before with a planted key: refused"
+fi
+
 # An ordinary push (before not all zeros): the range is before..after, published ignored.
 r=$(range "$base" "$one_sha" --remotes=origin)
 if [ "$r" = "$base..$one_sha" ]; then ok "scan_range, ordinary push: before..after"; else bad "scan_range, ordinary push: wanted $base..$one_sha, got $r"; fi
