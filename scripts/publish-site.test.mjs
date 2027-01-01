@@ -193,6 +193,8 @@ test("preview serves exactly the packed files, on a port that is not the dev por
 		const page = await fetch(new URL("index.html", handle.url));
 		assert.equal(page.status, 200);
 		assert.equal(page.headers.get("content-type"), "text/html; charset=utf-8");
+		// No kept-alive socket may outlive a preview: the next one binds the same port.
+		assert.equal(page.headers.get("connection"), "close");
 		assert.equal(await page.text(), HOME);
 		assert.equal((await fetch(new URL("assets/site.css", handle.url))).status, 200);
 		assert.equal((await fetch(new URL("nope.html", handle.url))).status, 404);

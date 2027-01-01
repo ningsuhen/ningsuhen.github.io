@@ -260,6 +260,9 @@ function listenFree(server, host, attempt = 0) {
 export function startPreview(dir, host = LOOPBACK) {
 	if (!existsSync(dir)) return Promise.reject(new Error(`preview: ${show(dir)} is not a pack`));
 	const server = createServer((req, res) => {
+		// One request per connection. Every preview binds the same port, so a client that kept a socket open
+		// would send the next preview's first request down the closed one.
+		res.setHeader("connection", "close");
 		const file = req.url ? resolvePreviewPath(dir, new URL(req.url, "http://preview").pathname) : null;
 		if (!file) {
 			res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
