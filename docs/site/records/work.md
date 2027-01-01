@@ -48,16 +48,6 @@ Severity: major (every web merge writes a personal address into public history, 
 
 2026-12-26: open no new mergeable PR to master until this is done. PR #338 merged at 15:12 with the box still off (merge author not noreply); c4589ab (W-85) and cd08e73 (W-88) are on master with it.
 
-## W-94 Clear the glob and minimatch advisories published 2026-12-30
-
-```yaml
-size: "S"
-priority: "medium"
-where: "pnpm-workspace.yaml, pnpm-lock.yaml"
-done_when: "pnpm audit reports no glob or minimatch finding; css-what stays as D-12 records it; presubmit passes"
-verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|select(.module_name==\"glob\" or .module_name==\"minimatch\")]|length')\" = 0"]
-```
-
 ## W-95 Publish step packs the public output and previews that exact pack privately
 
 ```yaml

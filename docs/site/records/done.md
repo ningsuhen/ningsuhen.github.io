@@ -976,3 +976,13 @@ where: ".githooks/_common.sh, scripts/test-secret-scan.sh"
 done_when: "with an empty before the CI job's scan_range reads at least one commit, as for a new branch; test-secret-scan.sh covers an empty before with a planted key that fails. Latent: no trigger sends an empty before today."
 verify: ["sh -c \". .githooks/_common.sh && test -n \\\"\\$(git rev-list -n 1 \\$(scan_range --never-empty \\\"\\\" HEAD origin/master))\\\" && rg -q \\\"empty before\\\" scripts/test-secret-scan.sh && sh scripts/test-secret-scan.sh\""]
 ```
+
+## W-94 Clear the glob and minimatch advisories published 2026-12-30
+
+```yaml
+size: "S"
+priority: "medium"
+where: "pnpm-workspace.yaml, pnpm-lock.yaml"
+done_when: "pnpm audit reports no glob or minimatch finding; css-what stays as D-12 records it; presubmit passes"
+verify: ["test \"$(pnpm audit --json | jq '[.advisories[]|select(.module_name==\"glob\" or .module_name==\"minimatch\")]|length')\" = 0"]
+```
